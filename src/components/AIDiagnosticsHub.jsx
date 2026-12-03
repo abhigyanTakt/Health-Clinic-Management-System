@@ -172,21 +172,21 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
   return (
     <div className="space-y-6">
       {/* Header & Status Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-sky-950/50 via-slate-900/80 to-purple-950/40 border border-sky-500/30 backdrop-blur-xl">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-[#121214] border border-white/15 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-sky-500/30">
-            <BrainCircuit className="w-6 h-6 text-slate-950 stroke-[2.5]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#FFFFFF] flex items-center justify-center text-[#0B0B0C] font-bold shadow-lg shadow-white/10">
+            <BrainCircuit className="w-6 h-6 text-[#0B0B0C] stroke-[2.5]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white tracking-tight">
+              <h2 className="text-lg font-bold text-[#FFFFFF] tracking-tight">
                 PulseCare AI Clinical Intelligence Hub
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-500/20 text-sky-400 border border-sky-500/30">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white/10 text-[#FFFFFF] border border-white/20">
                 Machine Learning
               </span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               Computer Vision Radiology Scanner • NLP Urgency Triage • Disease Risk Analytics
             </p>
           </div>
@@ -194,13 +194,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
 
         {/* Backend Connection Indicator */}
         <div className="flex items-center gap-3">
-          <div
-            className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-              backendStatus.isOnline
-                ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                : 'bg-amber-950/60 border-amber-500/40 text-amber-300'
-            }`}
-          >
+          <div className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-2 bg-[#0B0B0C] border-white/15 text-[#FFFFFF]">
             <Server className="w-3.5 h-3.5" />
             <span>
               {backendStatus.isOnline
@@ -210,7 +204,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
             <button
               onClick={verifyBackend}
               title="Ping Python Backend"
-              className="p-1 hover:bg-slate-800/50 rounded-lg text-slate-400 hover:text-white transition"
+              className="p-1 hover:bg-white/10 rounded-lg text-zinc-400 hover:text-[#FFFFFF] transition"
             >
               <RefreshCw className={`w-3 h-3 ${backendStatus.checking ? 'animate-spin' : ''}`} />
             </button>
@@ -219,13 +213,13 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
       </div>
 
       {/* Sub-Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-center gap-2 border-b border-white/10 pb-3">
         <button
           onClick={() => setSubTab('imaging')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             subTab === 'imaging'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/20'
-              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+              ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow-md shadow-white/10'
+              : 'bg-[#121214] text-zinc-400 hover:text-[#FFFFFF] border border-white/10'
           }`}
         >
           <Eye className="w-4 h-4" />
@@ -236,8 +230,8 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
           onClick={() => setSubTab('triage')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             subTab === 'triage'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/20'
-              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+              ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow-md shadow-white/10'
+              : 'bg-[#121214] text-zinc-400 hover:text-[#FFFFFF] border border-white/10'
           }`}
         >
           <Activity className="w-4 h-4" />
@@ -248,8 +242,8 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
           onClick={() => setSubTab('assistant')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
             subTab === 'assistant'
-              ? 'bg-sky-600 text-white shadow-md shadow-sky-600/20'
-              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+              ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow-md shadow-white/10'
+              : 'bg-[#121214] text-zinc-400 hover:text-[#FFFFFF] border border-white/10'
           }`}
         >
           <Sparkles className="w-4 h-4" />
@@ -262,47 +256,47 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Upload & Controls */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md space-y-4">
+            <div className="p-5 rounded-2xl bg-[#121214] border border-white/10 backdrop-blur-md space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-sky-400" />
+                <h3 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-[#FFFFFF]" />
                   Radiology & X-Ray Ingestion
                 </h3>
-                <span className="text-[11px] text-slate-400">Pillow + Feature Density Engine</span>
+                <span className="text-[11px] text-zinc-400">Pillow + Feature Density Engine</span>
               </div>
 
               {/* Upload Box */}
-              <label className="border-2 border-dashed border-slate-700 hover:border-sky-500/60 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition bg-slate-950/40 group">
+              <label className="border-2 border-dashed border-white/20 hover:border-white/60 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition bg-[#0B0B0C] group">
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleImageChange}
                   className="hidden"
                 />
-                <Upload className="w-8 h-8 text-sky-400 group-hover:scale-110 transition-transform mb-2" />
-                <span className="text-xs font-semibold text-slate-200">
+                <Upload className="w-8 h-8 text-[#FFFFFF] group-hover:scale-110 transition-transform mb-2" />
+                <span className="text-xs font-semibold text-zinc-200">
                   Click to browse or drop an X-ray / CT / scan
                 </span>
-                <span className="text-[10px] text-slate-500 mt-1">
+                <span className="text-[10px] text-zinc-500 mt-1">
                   Supports JPEG, PNG, DICOM exported images
                 </span>
               </label>
 
               {/* Quick Sample Presets */}
               <div>
-                <span className="text-xs text-slate-400 font-medium block mb-2">
+                <span className="text-xs text-zinc-400 font-medium block mb-2">
                   Or test immediately with synthetic presets:
                 </span>
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleLoadSampleScan('chest_normal')}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 border border-slate-700 transition"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-[#18181B] hover:bg-white/15 text-[11px] font-semibold text-zinc-200 border border-white/10 transition"
                   >
                     Sample: Clear Lungs
                   </button>
                   <button
                     onClick={() => handleLoadSampleScan('chest_infiltrate')}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 border border-slate-700 transition"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-[#18181B] hover:bg-white/15 text-[11px] font-semibold text-zinc-200 border border-white/10 transition"
                   >
                     Sample: Focal Infiltrate
                   </button>
@@ -314,7 +308,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                 <button
                   onClick={handleRunImageAnalysis}
                   disabled={isAnalyzingImage}
-                  className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold shadow-lg shadow-white/10 transition flex items-center justify-center gap-2"
                 >
                   <Cpu className="w-4 h-4" />
                   <span>{isAnalyzingImage ? 'Analyzing Image Density...' : 'Run Machine Learning Scanner'}</span>
@@ -325,37 +319,37 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
 
           {/* Image Preview & Diagnostic Output */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md space-y-4 min-h-[320px] flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-[#121214] border border-white/10 backdrop-blur-md space-y-4 min-h-[320px] flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-                  <BrainCircuit className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-[#FFFFFF] mb-3 flex items-center gap-2">
+                  <BrainCircuit className="w-4 h-4 text-[#FFFFFF]" />
                   AI Radiologic Evaluation
                 </h3>
 
                 {imagePreview ? (
                   <div className="space-y-4">
-                    <div className="relative w-full h-48 rounded-xl overflow-hidden bg-black flex items-center justify-center border border-slate-800">
+                    <div className="relative w-full h-48 rounded-xl overflow-hidden bg-[#0B0B0C] flex items-center justify-center border border-white/10">
                       <img
                         src={imagePreview}
                         alt="Medical Scan"
                         className="max-h-full max-w-full object-contain"
                       />
-                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-slate-300 font-mono">
+                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-[#0B0B0C]/85 border border-white/10 text-[10px] text-zinc-200 font-mono">
                         {selectedImage?.name}
                       </div>
                     </div>
 
                     {/* Result Card */}
                     {imageResult ? (
-                      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 animate-in fade-in duration-150">
+                      <div className="p-4 rounded-xl bg-[#0B0B0C] border border-white/15 space-y-3 animate-in fade-in duration-150">
                         <div className="flex items-center justify-between">
                           <div>
-                            <span className="text-[10px] text-slate-500 uppercase font-semibold block">Primary Finding</span>
-                            <span className="text-sm font-bold text-white">{imageResult.primary_finding}</span>
+                            <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Primary Finding</span>
+                            <span className="text-sm font-bold text-[#FFFFFF]">{imageResult.primary_finding}</span>
                           </div>
                           <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
                             imageResult.status === 'Normal Scan'
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                              ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
                               : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                           }`}>
                             {imageResult.status}
@@ -364,40 +358,40 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
 
                         {/* Confidence Bar */}
                         <div>
-                          <div className="flex justify-between text-xs text-slate-400 mb-1">
+                          <div className="flex justify-between text-xs text-zinc-400 mb-1">
                             <span>Diagnostic Confidence</span>
-                            <span className="font-bold text-sky-400">{imageResult.confidence_percentage}%</span>
+                            <span className="font-bold text-[#FFFFFF]">{imageResult.confidence_percentage}%</span>
                           </div>
-                          <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-500"
+                              className="h-full bg-[#FFFFFF] rounded-full transition-all duration-500"
                               style={{ width: `${imageResult.confidence_percentage}%` }}
                             />
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-300 leading-relaxed bg-slate-900/70 p-3 rounded-lg border border-slate-800/80">
+                        <p className="text-xs text-zinc-300 leading-relaxed bg-[#141416] p-3 rounded-lg border border-white/10">
                           {imageResult.clinical_notes}
                         </p>
 
                         {imageResult.radiologic_telemetry && (
-                          <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
-                            <span>Density Mean: <strong className="text-slate-200">{imageResult.radiologic_telemetry.mean_density}</strong></span>
-                            <span>Contrast Variance: <strong className="text-slate-200">{imageResult.radiologic_telemetry.contrast_variance}</strong></span>
+                          <div className="grid grid-cols-2 gap-2 text-[11px] text-zinc-400 border-t border-white/10 pt-2">
+                            <span>Density Mean: <strong className="text-[#FFFFFF]">{imageResult.radiologic_telemetry.mean_density}</strong></span>
+                            <span>Contrast Variance: <strong className="text-[#FFFFFF]">{imageResult.radiologic_telemetry.contrast_variance}</strong></span>
                           </div>
                         )}
                       </div>
                     ) : (
-                      <div className="text-center py-6 text-xs text-slate-500">
+                      <div className="text-center py-6 text-xs text-zinc-500">
                         Click "Run Machine Learning Scanner" to evaluate this scan.
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="h-64 flex flex-col items-center justify-center text-slate-500 text-xs text-center border border-dashed border-slate-800 rounded-xl p-4">
-                    <Eye className="w-8 h-8 text-slate-600 mb-2" />
+                  <div className="h-64 flex flex-col items-center justify-center text-zinc-500 text-xs text-center border border-dashed border-white/15 rounded-xl p-4">
+                    <Eye className="w-8 h-8 text-zinc-600 mb-2" />
                     <span>No medical scan selected yet.</span>
-                    <span className="text-[11px] text-slate-600 mt-1">
+                    <span className="text-[11px] text-zinc-600 mt-1">
                       Upload an X-ray or click a sample preset above to see ML in action.
                     </span>
                   </div>
@@ -412,18 +406,18 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
       {subTab === 'triage' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 space-y-4">
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md space-y-4">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Activity className="w-4 h-4 text-sky-400" />
+            <div className="p-5 rounded-2xl bg-[#121214] border border-white/10 backdrop-blur-md space-y-4">
+              <h3 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#FFFFFF]" />
                 NLP Patient Urgency Triage
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-zinc-400 leading-relaxed">
                 Classifies incoming chief complaints to prioritize clinic queues and route to the correct specialist department.
               </p>
 
               <form onSubmit={handleTriageSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">
                     Enter Patient Chief Complaint & Symptoms:
                   </label>
                   <textarea
@@ -431,16 +425,16 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                     placeholder="e.g., Acute crushing chest pain radiating to left shoulder, diaphoresis, shortness of breath..."
                     value={triageInput}
                     onChange={(e) => setTriageInput(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs p-3 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs p-3 text-[#FFFFFF] placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                   />
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-[11px]">
-                  <span className="text-slate-500">Quick tests:</span>
+                  <span className="text-zinc-500">Quick tests:</span>
                   <button
                     type="button"
                     onClick={() => setTriageInput("Crushing chest pain radiating to left arm and shortness of breath")}
-                    className="text-sky-400 hover:underline"
+                    className="text-[#FFFFFF] hover:underline"
                   >
                     Cardiac Emergency
                   </button>
@@ -448,7 +442,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                   <button
                     type="button"
                     onClick={() => setTriageInput("Severe migraine with visual aura and photophobia for 24 hours")}
-                    className="text-sky-400 hover:underline"
+                    className="text-[#FFFFFF] hover:underline"
                   >
                     Urgent Migraine
                   </button>
@@ -456,7 +450,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                   <button
                     type="button"
                     onClick={() => setTriageInput("Annual cholesterol review and blood pressure medication refill")}
-                    className="text-sky-400 hover:underline"
+                    className="text-[#FFFFFF] hover:underline"
                   >
                     Routine Refill
                   </button>
@@ -465,7 +459,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                 <button
                   type="submit"
                   disabled={isTriaging}
-                  className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold shadow-lg shadow-white/10 transition flex items-center justify-center gap-2"
                 >
                   <Cpu className="w-4 h-4" />
                   <span>{isTriaging ? 'Classifying Urgency...' : 'Classify Urgency & Route Specialist'}</span>
@@ -476,52 +470,52 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
 
           {/* Triage Output */}
           <div className="lg:col-span-6">
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md h-full flex flex-col justify-between">
+            <div className="p-5 rounded-2xl bg-[#121214] border border-white/10 backdrop-blur-md h-full flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-[#FFFFFF] mb-4 flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-[#FFFFFF]" />
                   Triage Decision Protocol
                 </h3>
 
                 {triageResult ? (
                   <div className="space-y-4 animate-in fade-in duration-150">
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-slate-950 border border-slate-800">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-[#0B0B0C] border border-white/15">
                       <div>
-                        <span className="text-[10px] text-slate-500 uppercase font-semibold block">Assigned Urgency Level</span>
-                        <span className="text-lg font-extrabold text-white">{triageResult.urgency_level}</span>
+                        <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Assigned Urgency Level</span>
+                        <span className="text-lg font-extrabold text-[#FFFFFF]">{triageResult.urgency_level}</span>
                       </div>
                       <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase border ${
                         triageResult.urgency_level === 'Emergency'
                           ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
                           : triageResult.urgency_level === 'Urgent'
-                          ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
-                          : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                          : 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
                       }`}>
                         {triageResult.urgency_level}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs">
+                    <div className="p-3.5 rounded-xl bg-[#0B0B0C] border border-white/10 space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Recommended Department:</span>
-                        <span className="font-bold text-sky-400">{triageResult.recommended_department}</span>
+                        <span className="text-zinc-400">Recommended Department:</span>
+                        <span className="font-bold text-[#FFFFFF]">{triageResult.recommended_department}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Classifier Confidence:</span>
-                        <span className="font-bold text-emerald-400">{triageResult.confidence_score}%</span>
+                        <span className="text-zinc-400">Classifier Confidence:</span>
+                        <span className="font-bold text-[#FFFFFF]">{triageResult.confidence_score}%</span>
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[11px] font-semibold text-slate-300 block mb-1">Action Protocol:</span>
-                      <p className="text-xs text-slate-300 leading-relaxed font-medium mb-3">
+                    <div className="p-3.5 rounded-xl bg-[#0B0B0C] border border-white/10">
+                      <span className="text-[11px] font-semibold text-zinc-300 block mb-1">Action Protocol:</span>
+                      <p className="text-xs text-zinc-300 leading-relaxed font-medium mb-3">
                         {triageResult.action_plan}
                       </p>
                       {onScheduleConsultation && (
                         <button
                           type="button"
                           onClick={onScheduleConsultation}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md transition"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold shadow-md transition"
                         >
                           <Calendar className="w-3.5 h-3.5" />
                           <span>Schedule Priority Encounter</span>
@@ -530,7 +524,7 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                     </div>
                   </div>
                 ) : (
-                  <div className="py-16 text-center text-slate-500 text-xs">
+                  <div className="py-16 text-center text-zinc-500 text-xs">
                     Submit symptoms on the left to run the Machine Learning triage classifier.
                   </div>
                 )}
@@ -542,16 +536,16 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
 
       {/* --- TAB 3: AI CLINICAL HEALTH ASSISTANT --- */}
       {subTab === 'assistant' && (
-        <div className="max-w-3xl mx-auto rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md overflow-hidden flex flex-col h-[520px]">
-          <div className="p-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
+        <div className="max-w-3xl mx-auto rounded-2xl bg-[#121214] border border-white/10 backdrop-blur-md overflow-hidden flex flex-col h-[520px]">
+          <div className="p-4 border-b border-white/10 bg-[#0B0B0C] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-sky-400" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+              <Sparkles className="w-4 h-4 text-[#FFFFFF]" />
+              <h3 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider">
                 PulseCare Virtual Clinical Assistant
               </h3>
             </div>
-            <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[11px] text-zinc-200 font-semibold flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse" />
               NLP Engine Active
             </span>
           </div>
@@ -565,15 +559,15 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
                 <div
                   className={`max-w-md p-3.5 rounded-2xl text-xs leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-sky-600 text-white rounded-br-none'
-                      : 'bg-slate-950 border border-slate-800 text-slate-200 rounded-bl-none shadow-md'
+                      ? 'bg-[#FFFFFF] text-[#0B0B0C] font-medium rounded-br-none'
+                      : 'bg-[#0B0B0C] border border-white/15 text-zinc-200 rounded-bl-none shadow-md'
                   }`}
                 >
                   <p>{msg.text}</p>
                   {msg.suggestedDept && (
-                    <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                      <span className="text-sky-300 font-semibold">Specialist: {msg.suggestedDept}</span>
-                      <span className="text-slate-400">Urgency: {msg.urgency}</span>
+                    <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+                      <span className="text-[#FFFFFF] font-semibold">Specialist: {msg.suggestedDept}</span>
+                      <span className="text-zinc-400">Urgency: {msg.urgency}</span>
                     </div>
                   )}
                 </div>
@@ -581,18 +575,18 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
             ))}
           </div>
 
-          <form onSubmit={handleSendMessage} className="p-3 border-t border-slate-800 bg-slate-950/80 flex gap-2">
+          <form onSubmit={handleSendMessage} className="p-3 border-t border-white/10 bg-[#0B0B0C] flex gap-2">
             <input
               type="text"
               placeholder="Ask about symptoms, specialists, clinic hours, or fees..."
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              className="flex-1 rounded-xl bg-slate-900 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+              className="flex-1 rounded-xl bg-[#141416] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
             />
             <button
               type="submit"
               disabled={isChatting}
-              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-md shadow-sky-600/20 transition flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold shadow-md shadow-white/10 transition flex items-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send</span>

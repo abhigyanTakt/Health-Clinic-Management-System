@@ -540,12 +540,12 @@ export function MultiProviderAuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xl animate-fade-rise">
-      <div className="relative w-full max-w-xl rounded-3xl liquid-card border border-white/10 p-6 sm:p-8 text-white shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0B0C]/85 backdrop-blur-xl animate-fade-rise">
+      <div className="relative w-full max-w-xl rounded-3xl liquid-card border border-white/15 p-6 sm:p-8 text-[#FFFFFF] shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-full text-slate-400 hover:text-white bg-slate-800/40 hover:bg-slate-800 transition cursor-pointer"
+          className="absolute top-6 right-6 p-2 rounded-full text-zinc-400 hover:text-[#FFFFFF] bg-white/5 hover:bg-white/15 transition cursor-pointer"
           aria-label="Close authentication modal"
         >
           <X className="w-5 h-5" />
@@ -553,13 +553,13 @@ export function MultiProviderAuthModal({
 
         {/* Modal Header */}
         <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-400 border border-sky-500/20 mb-1">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#FFFFFF] text-[#0B0B0C] mb-1">
             {role === 'doctor' ? <Stethoscope className="w-6 h-6" /> : <HeartPulse className="w-6 h-6" />}
           </div>
-          <h2 className="text-2xl font-serif-display font-bold tracking-tight text-white">
+          <h2 className="text-2xl font-serif-display font-bold tracking-tight text-[#FFFFFF]">
             {mode === 'signup' ? 'Create Healthcare Account' : 'Sign In to PulseCare'}
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-zinc-400">
             {mode === 'signup'
               ? 'Multi-step onboarding: Fill details, select occupation, and verify.'
               : 'Sign in to access your appointments, medical records, and AI diagnostics.'}
@@ -567,7 +567,7 @@ export function MultiProviderAuthModal({
         </div>
 
         {/* Mode Switch: Sign In vs Sign Up */}
-        <div className="flex rounded-xl bg-slate-900/60 p-1 mb-6 border border-white/5">
+        <div className="flex rounded-xl bg-[#0B0B0C] p-1 mb-6 border border-white/10">
           <button
             type="button"
             onClick={() => {
@@ -577,8 +577,8 @@ export function MultiProviderAuthModal({
             }}
             className={`flex-1 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               mode === 'login'
-                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
             }`}
           >
             Sign In (Returning User)
@@ -593,8 +593,8 @@ export function MultiProviderAuthModal({
             }}
             className={`flex-1 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
               mode === 'signup'
-                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
             }`}
           >
             Register / Sign Up (New User)
@@ -610,7 +610,7 @@ export function MultiProviderAuthModal({
         )}
 
         {successMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-xl bg-white/10 border border-white/25 text-[#FFFFFF] text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
@@ -625,10 +625,10 @@ export function MultiProviderAuthModal({
             <div className="grid grid-cols-3 gap-2">
               <div className={`p-2.5 rounded-xl border text-center transition ${
                 signupStep === 1
-                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
+                  ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
                   : signupStep > 1
-                  ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300'
-                  : 'bg-slate-900/40 border-white/5 text-slate-500'
+                  ? 'bg-white/10 border-white/25 text-[#FFFFFF]'
+                  : 'bg-[#0B0B0C] border-white/10 text-zinc-500'
               }`}>
                 <span className="text-[10px] font-mono block uppercase">Step 1</span>
                 <span className="text-xs font-semibold">Personal Details</span>
@@ -636,10 +636,10 @@ export function MultiProviderAuthModal({
 
               <div className={`p-2.5 rounded-xl border text-center transition ${
                 signupStep === 2
-                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
+                  ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
                   : signupStep > 2
-                  ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-300'
-                  : 'bg-slate-900/40 border-white/5 text-slate-500'
+                  ? 'bg-white/10 border-white/25 text-[#FFFFFF]'
+                  : 'bg-[#0B0B0C] border-white/10 text-zinc-500'
               }`}>
                 <span className="text-[10px] font-mono block uppercase">Step 2</span>
                 <span className="text-xs font-semibold">Occupation</span>
@@ -647,8 +647,8 @@ export function MultiProviderAuthModal({
 
               <div className={`p-2.5 rounded-xl border text-center transition ${
                 signupStep === 3
-                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
-                  : 'bg-slate-900/40 border-white/5 text-slate-500'
+                  ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
+                  : 'bg-[#0B0B0C] border-white/10 text-zinc-500'
               }`}>
                 <span className="text-[10px] font-mono block uppercase">Step 3</span>
                 <span className="text-xs font-semibold">Verification</span>
@@ -659,25 +659,25 @@ export function MultiProviderAuthModal({
             {signupStep === 1 && (
               <form onSubmit={handleStep1Next} className="space-y-4 animate-fade-rise">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
                     Full Legal Name
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                    <User className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Dr. Rajesh Sharma or Priya Patel"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                     />
                   </div>
                 </div>
 
                 {/* Preferred Contact Mode Toggle */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                     Choose Primary Contact & Verification Method
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -686,11 +686,11 @@ export function MultiProviderAuthModal({
                       onClick={() => setContactMethod('phone')}
                       className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
                         contactMethod === 'phone'
-                          ? 'bg-sky-500/20 border-sky-400/50 text-white'
-                          : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-white'
+                          ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
+                          : 'bg-[#0B0B0C] border-white/10 text-zinc-400 hover:text-[#FFFFFF]'
                       }`}
                     >
-                      <Phone className="w-3.5 h-3.5 text-sky-400" />
+                      <Phone className="w-3.5 h-3.5" />
                       <span>Mobile Number</span>
                     </button>
                     <button
@@ -698,11 +698,11 @@ export function MultiProviderAuthModal({
                       onClick={() => setContactMethod('email')}
                       className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
                         contactMethod === 'email'
-                          ? 'bg-sky-500/20 border-sky-400/50 text-white'
-                          : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-white'
+                          ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
+                          : 'bg-[#0B0B0C] border-white/10 text-zinc-400 hover:text-[#FFFFFF]'
                       }`}
                     >
-                      <Mail className="w-3.5 h-3.5 text-sky-400" />
+                      <Mail className="w-3.5 h-3.5" />
                       <span>Email Address</span>
                     </button>
                   </div>
@@ -711,7 +711,7 @@ export function MultiProviderAuthModal({
                 {/* Phone Input with Country Selector */}
                 {contactMethod === 'phone' ? (
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Mobile Phone Number
                     </label>
                     <div className="flex gap-2">
@@ -719,21 +719,21 @@ export function MultiProviderAuthModal({
                         <button
                           type="button"
                           onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
-                          className="h-full px-3 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 hover:border-sky-500/50 text-white text-xs flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                          className="h-full px-3 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 hover:border-white/40 text-[#FFFFFF] text-xs flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
                         >
                           <span className="text-base leading-none">{selectedCountry.flag}</span>
                           <span className="font-mono font-medium">{selectedCountry.dialCode}</span>
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                          <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                         </button>
 
                         {isCountryDropdownOpen && (
-                          <div className="absolute left-0 top-full mt-1.5 w-64 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl backdrop-blur-xl z-50 p-2 space-y-1.5 max-h-60 overflow-y-auto">
+                          <div className="absolute left-0 top-full mt-1.5 w-64 rounded-2xl bg-[#121214] border border-white/20 shadow-2xl backdrop-blur-xl z-50 p-2 space-y-1.5 max-h-60 overflow-y-auto">
                             <input
                               type="text"
                               value={countrySearch}
                               onChange={(e) => setCountrySearch(e.target.value)}
                               placeholder="Search country or code..."
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-white text-xs focus:outline-none focus:border-sky-500"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs focus:outline-none focus:border-white/50"
                               autoFocus
                             />
                             <div className="space-y-0.5">
@@ -745,13 +745,13 @@ export function MultiProviderAuthModal({
                                     setSelectedCountry(c);
                                     setIsCountryDropdownOpen(false);
                                   }}
-                                  className="w-full px-2 py-1.5 rounded-lg hover:bg-slate-800 text-left flex items-center justify-between text-xs transition cursor-pointer"
+                                  className="w-full px-2 py-1.5 rounded-lg hover:bg-white/10 text-left flex items-center justify-between text-xs transition cursor-pointer"
                                 >
                                   <span className="flex items-center gap-2">
                                     <span>{c.flag}</span>
                                     <span className="truncate">{c.name}</span>
                                   </span>
-                                  <span className="text-slate-400 font-mono text-[11px]">{c.dialCode}</span>
+                                  <span className="text-zinc-400 font-mono text-[11px]">{c.dialCode}</span>
                                 </button>
                               ))}
                             </div>
@@ -765,24 +765,24 @@ export function MultiProviderAuthModal({
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder={selectedCountry.format}
-                        className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50 font-mono"
                       />
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
                       Email Address
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                      <Mail className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
                       <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@hospital.com or patient@example.com"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                       />
                     </div>
                   </div>
@@ -790,23 +790,23 @@ export function MultiProviderAuthModal({
 
                 {/* Password Input */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
                     Create Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                    <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-white"
+                      className="absolute right-3 top-2.5 text-zinc-400 hover:text-[#FFFFFF]"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -815,10 +815,10 @@ export function MultiProviderAuthModal({
 
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-full text-xs font-semibold liquid-glass text-white flex items-center justify-center gap-2 mt-4 cursor-pointer"
+                  className="w-full py-3 rounded-full text-xs font-semibold bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] flex items-center justify-center gap-2 mt-4 cursor-pointer transition"
                 >
                   <span>Next: Choose Occupation</span>
-                  <ArrowRight className="w-4 h-4 text-sky-400" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
             )}
@@ -827,7 +827,7 @@ export function MultiProviderAuthModal({
             {signupStep === 2 && (
               <form onSubmit={handleStep2Next} className="space-y-4 animate-fade-rise">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-2">
+                  <label className="block text-xs font-medium text-zinc-300 mb-2">
                     Select Your Occupation
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -836,21 +836,25 @@ export function MultiProviderAuthModal({
                       onClick={() => setRole('doctor')}
                       className={`p-4 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
                         role === 'doctor'
-                          ? 'bg-sky-950/40 border-sky-400/60 shadow-lg shadow-sky-500/10'
-                          : 'bg-slate-900/40 border-white/10 hover:border-white/20'
+                          ? 'bg-white/10 border-[#FFFFFF] shadow-lg shadow-white/5'
+                          : 'bg-[#0B0B0C] border-white/10 hover:border-white/25'
                       }`}
                     >
-                      <div className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center border border-sky-400/30">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                        role === 'doctor'
+                          ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
+                          : 'bg-white/10 text-[#FFFFFF] border-white/15'
+                      }`}>
                         <Stethoscope className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-bold text-white text-sm">Doctor / Specialist</div>
-                        <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                        <div className="font-bold text-[#FFFFFF] text-sm">Doctor / Specialist</div>
+                        <p className="text-[11px] text-zinc-400 leading-snug mt-0.5">
                           Clinical diagnostics, prescription telemetry & encounters.
                         </p>
                       </div>
                       {role === 'doctor' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-sky-300 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#FFFFFF] font-semibold">
                           <CheckCircle2 className="w-3 h-3" /> Selected
                         </span>
                       )}
@@ -861,21 +865,25 @@ export function MultiProviderAuthModal({
                       onClick={() => setRole('patient')}
                       className={`p-4 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
                         role === 'patient'
-                          ? 'bg-emerald-950/40 border-emerald-400/60 shadow-lg shadow-emerald-500/10'
-                          : 'bg-slate-900/40 border-white/10 hover:border-white/20'
+                          ? 'bg-white/10 border-[#FFFFFF] shadow-lg shadow-white/5'
+                          : 'bg-[#0B0B0C] border-white/10 hover:border-white/25'
                       }`}
                     >
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center border border-emerald-400/30">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                        role === 'patient'
+                          ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
+                          : 'bg-white/10 text-[#FFFFFF] border-white/15'
+                      }`}>
                         <HeartPulse className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="font-bold text-white text-sm">Patient / Seeker</div>
-                        <p className="text-[11px] text-slate-400 leading-snug mt-0.5">
+                        <div className="font-bold text-[#FFFFFF] text-sm">Patient / Seeker</div>
+                        <p className="text-[11px] text-zinc-400 leading-snug mt-0.5">
                           Personal health records, AI triage & doctor bookings.
                         </p>
                       </div>
                       {role === 'patient' && (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-300 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#FFFFFF] font-semibold">
                           <CheckCircle2 className="w-3 h-3" /> Selected
                         </span>
                       )}
@@ -885,24 +893,24 @@ export function MultiProviderAuthModal({
 
                 {/* Role Specific Attributes */}
                 {role === 'doctor' ? (
-                  <div className="p-3.5 rounded-2xl bg-sky-950/20 border border-sky-500/20 space-y-3">
-                    <span className="text-[11px] font-bold text-sky-400 uppercase tracking-wider block flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-2xl bg-[#0B0B0C] border border-white/15 space-y-3">
+                    <span className="text-[11px] font-bold text-[#FFFFFF] uppercase tracking-wider block flex items-center gap-1.5">
                       <Briefcase className="w-3.5 h-3.5" /> Doctor Clinical Credentials
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Specialization</label>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Specialization</label>
                         <input
                           type="text"
                           required
                           value={specialization}
                           onChange={(e) => setSpecialization(e.target.value)}
                           placeholder="e.g. Cardiology"
-                          className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Years Experience</label>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Years Experience</label>
                         <input
                           type="number"
                           required
@@ -910,30 +918,30 @@ export function MultiProviderAuthModal({
                           max="60"
                           value={yearsExperience}
                           onChange={(e) => setYearsExperience(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] text-slate-400 mb-0.5">Hospital or Medical Center Name</label>
+                      <label className="block text-[10px] text-zinc-400 mb-0.5">Hospital or Medical Center Name</label>
                       <input
                         type="text"
                         required
                         value={clinicName}
                         onChange={(e) => setClinicName(e.target.value)}
                         placeholder="e.g. PulseCare Metro Hospital"
-                        className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                       />
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/20 space-y-3">
-                    <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider block flex items-center gap-1.5">
+                  <div className="p-3.5 rounded-2xl bg-[#0B0B0C] border border-white/15 space-y-3">
+                    <span className="text-[11px] font-bold text-[#FFFFFF] uppercase tracking-wider block flex items-center gap-1.5">
                       <HeartPulse className="w-3.5 h-3.5" /> Patient Health Profile
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Age</label>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Age</label>
                         <input
                           type="number"
                           required
@@ -941,15 +949,15 @@ export function MultiProviderAuthModal({
                           max="120"
                           value={age}
                           onChange={(e) => setAge(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Gender</label>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Gender</label>
                         <select
                           value={gender}
                           onChange={(e) => setGender(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                         >
                           <option value="Male">Male</option>
                           <option value="Female">Female</option>
@@ -959,13 +967,13 @@ export function MultiProviderAuthModal({
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] text-slate-400 mb-0.5">Known Allergies / Medical History</label>
+                      <label className="block text-[10px] text-zinc-400 mb-0.5">Known Allergies / Medical History</label>
                       <input
                         type="text"
                         value={medicalHistory}
                         onChange={(e) => setMedicalHistory(e.target.value)}
                         placeholder="e.g. Mild asthma, penicillin allergy"
-                        className="w-full px-3 py-1.5 rounded-lg bg-slate-900/80 border border-white/10 text-xs text-white"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                       />
                     </div>
                   </div>
@@ -975,17 +983,17 @@ export function MultiProviderAuthModal({
                   <button
                     type="button"
                     onClick={() => setSignupStep(1)}
-                    className="flex-1 py-3 rounded-full text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-300 flex items-center justify-center gap-2 cursor-pointer transition"
+                    className="flex-1 py-3 rounded-full text-xs font-semibold bg-[#18181B] hover:bg-white/15 text-zinc-300 border border-white/10 flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back</span>
                   </button>
                   <button
                     type="submit"
-                    className="flex-2 py-3 rounded-full text-xs font-semibold liquid-glass text-white flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-2 py-3 rounded-full text-xs font-semibold bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     <span>Next: Verify & Save</span>
-                    <ArrowRight className="w-4 h-4 text-sky-400" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </form>
@@ -998,55 +1006,55 @@ export function MultiProviderAuthModal({
                 {contactMethod === 'phone' ? (
                   <>
                     {smsDeliveryChannel === 'carrier_sms' ? (
-                      <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/90 via-slate-900 to-teal-950/90 border border-emerald-400/40 text-xs shadow-2xl animate-fade-rise space-y-2.5">
+                      <div className="p-4 rounded-2xl bg-[#0B0B0C] border border-white/25 text-xs shadow-2xl animate-fade-rise space-y-2.5">
                         <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-400/30">
-                            <Smartphone className="w-5 h-5 text-emerald-400 animate-pulse" />
+                          <div className="w-10 h-10 rounded-2xl bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center shrink-0">
+                            <Smartphone className="w-5 h-5 animate-pulse" />
                           </div>
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-white text-sm">SMS Dispatched to Phone</span>
-                              <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/30 text-emerald-300 font-semibold uppercase tracking-wider">Fast2SMS Active</span>
+                              <span className="font-bold text-[#FFFFFF] text-sm">SMS Dispatched to Phone</span>
+                              <span className="px-2 py-0.5 rounded text-[10px] bg-white/15 text-[#FFFFFF] font-semibold uppercase tracking-wider">Fast2SMS Active</span>
                             </div>
-                            <p className="text-slate-300 text-xs">
-                              A real SMS was sent across the cellular network to <span className="text-white font-mono font-bold">{selectedCountry.flag} {selectedCountry.dialCode} {phone}</span>. Check your handset!
+                            <p className="text-zinc-300 text-xs">
+                              A real SMS was sent across the cellular network to <span className="text-[#FFFFFF] font-mono font-bold">{selectedCountry.flag} {selectedCountry.dialCode} {phone}</span>. Check your handset!
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-slate-400">
-                          <span>Network delay? Master test code: <code className="text-sky-300 font-mono font-bold">123456</code></span>
+                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-zinc-400">
+                          <span>Network delay? Master test code: <code className="text-[#FFFFFF] font-mono font-bold">123456</code></span>
                           <button
                             type="button"
                             onClick={() => setOtpCode('123456')}
-                            className="text-sky-400 hover:text-sky-300 underline cursor-pointer"
+                            className="text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
                           >
                             Auto-fill Test Code
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-950/90 via-slate-900 to-indigo-950/90 border border-sky-400/40 text-xs shadow-2xl animate-fade-rise space-y-3">
+                      <div className="p-4 rounded-2xl bg-[#0B0B0C] border border-white/25 text-xs shadow-2xl animate-fade-rise space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/30">
-                              <MessageSquare className="w-5 h-5 text-sky-400" />
+                            <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center shrink-0">
+                              <MessageSquare className="w-5 h-5" />
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-white text-sm">PulseCare SMS Dispatcher</span>
-                                <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">100% Free</span>
+                                <span className="font-bold text-[#FFFFFF] text-sm">PulseCare SMS Dispatcher</span>
+                                <span className="px-2 py-0.5 rounded text-[10px] bg-white/15 text-[#FFFFFF] font-mono font-bold">100% Free</span>
                               </div>
-                              <p className="text-slate-300 text-xs mt-0.5">
-                                Dispatched to <span className="text-white font-mono font-semibold">{selectedCountry.flag} {selectedCountry.dialCode} {phone}</span>:
+                              <p className="text-zinc-300 text-xs mt-0.5">
+                                Dispatched to <span className="text-[#FFFFFF] font-mono font-semibold">{selectedCountry.flag} {selectedCountry.dialCode} {phone}</span>:
                               </p>
                               <div className="flex items-center gap-3 mt-2">
-                                <p className="text-sky-300 font-mono text-xl tracking-[0.3em] font-bold bg-slate-950/90 px-4 py-1.5 rounded-xl border border-sky-500/40 shadow-inner">
+                                <p className="text-[#FFFFFF] font-mono text-xl tracking-[0.3em] font-bold bg-[#141416] px-4 py-1.5 rounded-xl border border-white/25 shadow-inner">
                                   {activeGeneratedOtp}
                                 </p>
                                 <button
                                   type="button"
                                   onClick={() => setOtpCode(activeGeneratedOtp)}
-                                  className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold transition shrink-0 cursor-pointer shadow-lg shadow-sky-500/25 flex items-center gap-1.5"
+                                  className="px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold transition shrink-0 cursor-pointer shadow-lg flex items-center gap-1.5"
                                 >
                                   <span>Auto-fill Code</span>
                                 </button>
@@ -1055,12 +1063,12 @@ export function MultiProviderAuthModal({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-slate-400">
-                          <span>Developer bypass code: <code className="text-sky-300 font-mono font-bold">123456</code></span>
+                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-zinc-400">
+                          <span>Developer bypass code: <code className="text-[#FFFFFF] font-mono font-bold">123456</code></span>
                           <button
                             type="button"
                             onClick={() => setOtpCode('123456')}
-                            className="text-sky-400 hover:text-sky-300 underline cursor-pointer"
+                            className="text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
                           >
                             Use 123456
                           </button>
@@ -1069,7 +1077,7 @@ export function MultiProviderAuthModal({
                     )}
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-zinc-300 mb-1">
                         Enter 6-Digit Verification Code
                       </label>
                       <input
@@ -1079,18 +1087,18 @@ export function MultiProviderAuthModal({
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
                         placeholder="• • • • • •"
-                        className="w-full text-center tracking-[0.6em] font-mono text-lg py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white focus:outline-none focus:border-sky-500"
+                        className="w-full text-center tracking-[0.6em] font-mono text-lg py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] focus:outline-none focus:border-white/50"
                       />
                     </div>
                   </>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-sky-950/30 border border-sky-400/30 space-y-2">
-                    <div className="flex items-center gap-2 text-sky-300 font-semibold text-xs">
+                  <div className="p-4 rounded-2xl bg-[#0B0B0C] border border-white/20 space-y-2">
+                    <div className="flex items-center gap-2 text-[#FFFFFF] font-semibold text-xs">
                       <Mail className="w-4 h-4" />
                       <span>Email Verification Confirmed</span>
                     </div>
-                    <p className="text-xs text-slate-300">
-                      Your email <strong className="text-white">{email}</strong> will be registered as your permanent healthcare credentials.
+                    <p className="text-xs text-zinc-300">
+                      Your email <strong className="text-[#FFFFFF]">{email}</strong> will be registered as your permanent healthcare credentials.
                     </p>
                   </div>
                 )}
@@ -1102,9 +1110,9 @@ export function MultiProviderAuthModal({
                     id="keepSignedInSignup"
                     checked={keepSignedIn}
                     onChange={(e) => setKeepSignedIn(e.target.checked)}
-                    className="rounded border-white/20 bg-slate-900 text-sky-500 focus:ring-sky-500 cursor-pointer"
+                    className="rounded border-white/20 bg-[#0B0B0C] accent-white cursor-pointer"
                   />
-                  <label htmlFor="keepSignedInSignup" className="text-xs text-slate-300 cursor-pointer select-none">
+                  <label htmlFor="keepSignedInSignup" className="text-xs text-zinc-300 cursor-pointer select-none">
                     Keep me signed in on this device (continuous session)
                   </label>
                 </div>
@@ -1113,7 +1121,7 @@ export function MultiProviderAuthModal({
                   <button
                     type="button"
                     onClick={() => setSignupStep(2)}
-                    className="flex-1 py-3 rounded-full text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-300 flex items-center justify-center gap-2 cursor-pointer transition"
+                    className="flex-1 py-3 rounded-full text-xs font-semibold bg-[#18181B] hover:bg-white/15 text-zinc-300 border border-white/10 flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -1121,14 +1129,14 @@ export function MultiProviderAuthModal({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="flex-2 py-3 rounded-full text-xs font-semibold liquid-glass text-white flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-2 py-3 rounded-full text-xs font-semibold bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     {isLoading ? (
-                      <RefreshCw className="w-4 h-4 animate-spin text-sky-400" />
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                     ) : (
                       <>
                         <span>Complete Registration & Save to DB</span>
-                        <ArrowRight className="w-4 h-4 text-sky-400" />
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
@@ -1144,51 +1152,51 @@ export function MultiProviderAuthModal({
         {mode === 'login' && (
           <form onSubmit={handleReturningLogin} className="space-y-4 animate-fade-rise">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Registered Email or Mobile Phone
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                <User className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
                 <input
                   type="text"
                   required
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
                   placeholder="e.g. dr.sarah.lin@pulsecare.health or 9876543210"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-slate-300">
+                <label className="text-xs font-medium text-zinc-300">
                   {loginWithOtp ? 'Enter 6-Digit OTP Code' : 'Password'}
                 </label>
                 <button
                   type="button"
                   onClick={() => setLoginWithOtp(!loginWithOtp)}
-                  className="text-[11px] text-sky-400 hover:text-sky-300 underline cursor-pointer"
+                  className="text-[11px] text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
                 >
                   {loginWithOtp ? 'Sign in with Password instead' : 'Sign in with Phone OTP instead'}
                 </button>
               </div>
 
               <div className="relative">
-                <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
                 <input
                   type={showPassword ? 'text' : (loginWithOtp ? 'text' : 'password')}
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder={loginWithOtp ? '• • • • • • (Master: 123456)' : '••••••••••••'}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/60 border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                 />
                 {!loginWithOtp && (
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-white"
+                    className="absolute right-3 top-2.5 text-zinc-400 hover:text-[#FFFFFF]"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -1204,33 +1212,33 @@ export function MultiProviderAuthModal({
                   id="keepSignedInLogin"
                   checked={keepSignedIn}
                   onChange={(e) => setKeepSignedIn(e.target.checked)}
-                  className="rounded border-white/20 bg-slate-900 text-sky-500 focus:ring-sky-500 cursor-pointer"
+                  className="rounded border-white/20 bg-[#0B0B0C] accent-white cursor-pointer"
                 />
-                <label htmlFor="keepSignedInLogin" className="text-xs text-slate-300 cursor-pointer select-none">
+                <label htmlFor="keepSignedInLogin" className="text-xs text-zinc-300 cursor-pointer select-none">
                   Keep me signed in
                 </label>
               </div>
-              <span className="text-[11px] text-slate-400">Continuous Session</span>
+              <span className="text-[11px] text-zinc-400">Continuous Session</span>
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 rounded-full text-xs font-semibold liquid-glass text-white flex items-center justify-center gap-2 mt-3 cursor-pointer"
+              className="w-full py-3 rounded-full text-xs font-semibold bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] flex items-center justify-center gap-2 mt-3 cursor-pointer transition"
             >
               {isLoading ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-sky-400" />
+                <RefreshCw className="w-4 h-4 animate-spin" />
               ) : (
                 <>
                   <span>Sign In to PulseCare</span>
-                  <ArrowRight className="w-4 h-4 text-sky-400" />
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
 
             {/* Quick Demo Logins Bar for Convenience */}
             <div className="border-t border-white/10 pt-3 text-center space-y-2">
-              <span className="text-[11px] text-slate-400">Quick 1-Click Demo Logins:</span>
+              <span className="text-[11px] text-zinc-400">Quick 1-Click Demo Logins:</span>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -1239,7 +1247,7 @@ export function MultiProviderAuthModal({
                     setLoginPassword('Doctor@123');
                     setLoginWithOtp(false);
                   }}
-                  className="flex-1 py-1.5 rounded-lg bg-sky-950/40 border border-sky-500/20 text-sky-300 text-[11px] hover:bg-sky-900/40 transition cursor-pointer"
+                  className="flex-1 py-1.5 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
                 >
                   🩺 Demo Doctor Lin
                 </button>
@@ -1250,7 +1258,7 @@ export function MultiProviderAuthModal({
                     setLoginPassword('Patient@123');
                     setLoginWithOtp(false);
                   }}
-                  className="flex-1 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/20 text-emerald-300 text-[11px] hover:bg-emerald-900/40 transition cursor-pointer"
+                  className="flex-1 py-1.5 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
                 >
                   🧑‍⚕️ Demo Patient Wright
                 </button>
@@ -1260,7 +1268,7 @@ export function MultiProviderAuthModal({
                 <button
                   type="button"
                   onClick={handleGoogleAuth}
-                  className="w-full py-2.5 rounded-xl border border-white/10 bg-slate-900/60 hover:bg-slate-800 text-white text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2.5 rounded-xl border border-white/15 bg-[#0B0B0C] hover:bg-white/10 text-[#FFFFFF] text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1276,12 +1284,12 @@ export function MultiProviderAuthModal({
         )}
 
         {/* Security & Database Status Footer */}
-        <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
+        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-zinc-400">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-emerald-400" />
+            <Shield className="w-3.5 h-3.5 text-[#FFFFFF]" />
             <span>SQLite Database & Supabase Sync Active</span>
           </div>
-          <span className="font-mono text-slate-500">PulseCare Security Engine</span>
+          <span className="font-mono text-zinc-500">PulseCare Security Engine</span>
         </div>
       </div>
     </div>

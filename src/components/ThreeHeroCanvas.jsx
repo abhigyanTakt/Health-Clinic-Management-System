@@ -27,41 +27,41 @@ export const ThreeHeroCanvas = () => {
     const mainGroup = new THREE.Group();
     scene.add(mainGroup);
 
-    // 1. Central 3D Medical Cross / Core
+    // 1. Central 3D Medical Cross / Core (Pure White Studio Finish)
     const crossMaterial = new THREE.MeshStandardMaterial({
-      color: 0x0ea5e9, // Electric Cyan
-      roughness: 0.2,
-      metalness: 0.8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.3,
+      color: 0xffffff,
+      roughness: 0.18,
+      metalness: 0.75,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.12,
     });
 
     const vBarGeom = new THREE.BoxGeometry(0.7, 2.2, 0.5);
     const hBarGeom = new THREE.BoxGeometry(2.2, 0.7, 0.5);
     const vBar = new THREE.Mesh(vBarGeom, crossMaterial);
     const hBar = new THREE.Mesh(hBarGeom, crossMaterial);
-    
+
     const crossGroup = new THREE.Group();
     crossGroup.add(vBar);
     crossGroup.add(hBar);
     mainGroup.add(crossGroup);
 
-    // 2. Floating Medical Capsules (Pills)
+    // 2. Floating Medical Capsules (Midnight Obsidian & Pure White)
     const capsuleGeom = new THREE.CapsuleGeometry(0.28, 0.7, 16, 32);
-    
+
     const capsuleMat1 = new THREE.MeshStandardMaterial({
-      color: 0x10b981, // Emerald Green
+      color: 0xe4e4e7,
       roughness: 0.15,
-      metalness: 0.6,
-      emissive: 0x059669,
-      emissiveIntensity: 0.25,
+      metalness: 0.85,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.08,
     });
 
     const capsuleMat2 = new THREE.MeshStandardMaterial({
-      color: 0x6366f1, // Indigo
-      roughness: 0.2,
-      metalness: 0.7,
-      emissive: 0x4f46e5,
+      color: 0x27272a,
+      roughness: 0.25,
+      metalness: 0.9,
+      emissive: 0x18181b,
       emissiveIntensity: 0.2,
     });
 
@@ -82,13 +82,13 @@ export const ThreeHeroCanvas = () => {
       capsules.push(mesh);
     });
 
-    // 3. Floating DNA / Particle Field
+    // 3. Floating Monochrome Particle Field
     const particleCount = 70;
     const particleGeom = new THREE.SphereGeometry(0.045, 12, 12);
     const particleMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.65,
     });
 
     const particles = [];
@@ -115,23 +115,23 @@ export const ThreeHeroCanvas = () => {
     // 4. Subtle Ambient Rings (Orbital Rings)
     const ringGeom = new THREE.TorusGeometry(2.3, 0.02, 16, 100);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x0284c7,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.25,
     });
     const ring = new THREE.Mesh(ringGeom, ringMat);
     ring.rotation.x = Math.PI / 3;
     mainGroup.add(ring);
 
     // Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
     scene.add(ambientLight);
 
-    const pointLight1 = new THREE.PointLight(0x38bdf8, 3, 20);
+    const pointLight1 = new THREE.PointLight(0xffffff, 3.5, 20);
     pointLight1.position.set(5, 5, 5);
     scene.add(pointLight1);
 
-    const pointLight2 = new THREE.PointLight(0x10b981, 2, 20);
+    const pointLight2 = new THREE.PointLight(0xd4d4d8, 2, 20);
     pointLight2.position.set(-5, -4, 3);
     scene.add(pointLight2);
 
@@ -153,7 +153,7 @@ export const ThreeHeroCanvas = () => {
 
     // Animation Loop
     let animationFrameId;
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
@@ -215,20 +215,20 @@ export const ThreeHeroCanvas = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-[320px] md:h-[400px] flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900/90 via-sky-950/40 to-slate-900/90 border border-sky-500/20 shadow-2xl backdrop-blur-xl">
+    <div className="relative w-full h-[320px] md:h-[400px] flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B0B0C] via-[#151518] to-[#0B0B0C] border border-white/15 shadow-2xl backdrop-blur-xl">
       {/* Canvas Mount */}
       <div ref={mountRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
 
       {/* Floating Badges */}
-      <div className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-sky-500/30 text-xs text-sky-300 shadow-lg">
+      <div className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-[#0B0B0C]/85 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-xs text-[#FFFFFF] shadow-lg">
         <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FFFFFF] opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FFFFFF]"></span>
         </span>
         <span className="font-semibold tracking-wide">3D Interactive Engine Active</span>
       </div>
 
-      <div className="absolute bottom-4 right-4 z-10 hidden sm:flex items-center gap-2 text-[11px] text-slate-400 bg-slate-900/70 backdrop-blur-md px-3 py-1 rounded-full border border-slate-700/50">
+      <div className="absolute bottom-4 right-4 z-10 hidden sm:flex items-center gap-2 text-[11px] text-zinc-400 bg-[#0B0B0C]/80 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
         <span>Real-Time Clinical Telemetry</span>
       </div>
     </div>

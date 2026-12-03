@@ -79,11 +79,11 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Users className="w-5 h-5 text-sky-400" />
+          <h2 className="text-xl font-bold text-[#FFFFFF] tracking-tight flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#FFFFFF]" />
             Patient Electronic Health Records (EHR)
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-zinc-400">
             Secure clinical patient demographics, emergency contacts, allergy profiles, and history
           </p>
         </div>
@@ -93,7 +93,7 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
           <select
             value={bloodFilter}
             onChange={(e) => setBloodFilter(e.target.value)}
-            className="rounded-xl bg-slate-900 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+            className="rounded-xl bg-[#121214] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] focus:outline-none focus:border-white/50"
           >
             <option value="all">All Blood Groups</option>
             <option value="A+">A+</option>
@@ -104,7 +104,7 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
 
           <button
             onClick={() => onCloseAddPatient()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md shadow-sky-600/20 transition"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold shadow-md shadow-white/10 transition"
           >
             <UserPlus className="w-4 h-4" />
             <span>New Patient</span>
@@ -121,19 +121,19 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
           return (
             <div
               key={pat.id}
-              className="rounded-2xl bg-slate-900/60 border border-slate-800 p-5 hover:border-sky-500/40 hover:bg-slate-900/90 transition-all duration-300 backdrop-blur-md shadow-lg flex flex-col justify-between"
+              className="rounded-2xl bg-[#121214] border border-white/10 p-5 hover:border-white/30 hover:bg-[#18181B] transition-all duration-300 backdrop-blur-md shadow-lg flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center font-bold text-white text-sm shadow-md">
+                    <div className="w-12 h-12 rounded-xl bg-[#FFFFFF] flex items-center justify-center font-bold text-[#0B0B0C] text-sm shadow-md">
                       {pat.fullName.split(' ').map((n) => n[0]).join('')}
                     </div>
                     <div>
-                      <h3 className="font-bold text-white text-base leading-tight">
+                      <h3 className="font-bold text-[#FFFFFF] text-base leading-tight">
                         {pat.fullName}
                       </h3>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
+                      <div className="flex items-center gap-2 mt-0.5 text-xs text-zinc-400">
                         <span>{pat.gender}</span>
                         <span>•</span>
                         <span>DOB: {pat.dob}</span>
@@ -141,28 +141,28 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 text-[#FFFFFF] border border-white/20 flex items-center gap-1">
                     <Heart className="w-3 h-3 fill-current" />
                     {pat.bloodGroup}
                   </span>
                 </div>
 
                 {/* Contact Info */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 text-xs text-slate-300">
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <Phone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 text-xs text-zinc-300">
+                  <div className="flex items-center gap-2 text-zinc-400">
+                    <Phone className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
                     <span className="truncate">{pat.phone}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-400">
-                    <Mail className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-zinc-400">
+                    <Mail className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
                     <span className="truncate">{pat.email || 'No email on file'}</span>
                   </div>
                 </div>
 
                 {/* Allergies Warning */}
-                <div className="mt-3 pt-3 border-t border-slate-800/80">
-                  <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 mb-1">
-                    <AlertTriangle className="w-3 h-3 text-amber-400" />
+                <div className="mt-3 pt-3 border-t border-white/10">
+                  <span className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1 mb-1">
+                    <AlertTriangle className="w-3 h-3 text-[#FFFFFF]" />
                     Documented Allergies:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -170,43 +170,43 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                       pat.allergies.map((allergy, i) => (
                         <span
                           key={i}
-                          className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 text-[10px] font-medium border border-amber-500/20"
+                          className="px-2 py-0.5 rounded-md bg-white/10 text-[#FFFFFF] text-[10px] font-medium border border-white/20"
                         >
                           {allergy}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[11px] text-slate-500">None documented</span>
+                      <span className="text-[11px] text-zinc-500">None documented</span>
                     )}
                   </div>
                 </div>
 
                 {/* Medical History */}
                 {pat.medicalHistory && (
-                  <div className="mt-2 text-xs text-slate-400 line-clamp-2">
-                    <span className="font-semibold text-slate-300">History: </span>
+                  <div className="mt-2 text-xs text-zinc-400 line-clamp-2">
+                    <span className="font-semibold text-zinc-300">History: </span>
                     {pat.medicalHistory}
                   </div>
                 )}
               </div>
 
               {/* Card Footer Actions */}
-              <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-slate-500 text-[11px]">
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                <span className="text-zinc-500 text-[11px]">
                   {patientAppointments.length} Visits • {patientRecords.length} Clinical Notes
                 </span>
                 <div className="flex items-center gap-2">
                   {onSelectPatientForBooking && (
                     <button
                       onClick={() => onSelectPatientForBooking(pat.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-400 font-semibold transition border border-sky-500/30"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] font-semibold transition"
                     >
                       Book Visit
                     </button>
                   )}
                   <button
                     onClick={() => setSelectedPatientForDetail(pat)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold transition border border-slate-700"
+                    className="px-3 py-1.5 rounded-lg bg-[#18181B] hover:bg-white/15 text-zinc-200 hover:text-[#FFFFFF] font-semibold transition border border-white/15"
                   >
                     View Record
                   </button>
@@ -219,60 +219,60 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
 
       {/* Patient EHR Detail Modal */}
       {selectedPatientForDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#121214] border border-white/15 shadow-2xl p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white font-bold">
+                <div className="w-10 h-10 rounded-xl bg-[#FFFFFF] flex items-center justify-center text-[#0B0B0C] font-bold">
                   {selectedPatientForDetail.fullName[0]}
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-bold text-[#FFFFFF]">
                     {selectedPatientForDetail.fullName}
                   </h3>
-                  <p className="text-xs text-slate-400">
-                    Patient ID: <span className="font-mono text-sky-400">{selectedPatientForDetail.id}</span>
+                  <p className="text-xs text-zinc-400">
+                    Patient ID: <span className="font-mono text-[#FFFFFF]">{selectedPatientForDetail.id}</span>
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedPatientForDetail(null)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-zinc-400 hover:text-[#FFFFFF] p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="mt-4 space-y-4 text-xs">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-[#0B0B0C] border border-white/10">
                 <div>
-                  <span className="text-slate-500 block">Blood Type</span>
-                  <span className="font-bold text-rose-400 text-sm">{selectedPatientForDetail.bloodGroup}</span>
+                  <span className="text-zinc-500 block">Blood Type</span>
+                  <span className="font-bold text-[#FFFFFF] text-sm">{selectedPatientForDetail.bloodGroup}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Gender</span>
-                  <span className="font-semibold text-white">{selectedPatientForDetail.gender}</span>
+                  <span className="text-zinc-500 block">Gender</span>
+                  <span className="font-semibold text-[#FFFFFF]">{selectedPatientForDetail.gender}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Date of Birth</span>
-                  <span className="font-semibold text-white">{selectedPatientForDetail.dob}</span>
+                  <span className="text-zinc-500 block">Date of Birth</span>
+                  <span className="font-semibold text-[#FFFFFF]">{selectedPatientForDetail.dob}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Phone</span>
-                  <span className="font-semibold text-white">{selectedPatientForDetail.phone}</span>
+                  <span className="text-zinc-500 block">Phone</span>
+                  <span className="font-semibold text-[#FFFFFF]">{selectedPatientForDetail.phone}</span>
                 </div>
               </div>
 
               {/* Emergency Contact */}
-              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-                <h4 className="font-semibold text-slate-300 mb-1 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <div className="p-3 rounded-xl bg-[#0B0B0C] border border-white/10">
+                <h4 className="font-semibold text-zinc-300 mb-1 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#FFFFFF]" />
                   Designated Emergency Contact:
                 </h4>
-                <p className="text-slate-400">
+                <p className="text-zinc-400">
                   {selectedPatientForDetail.emergencyContact?.name || 'Contact'} (
                   {selectedPatientForDetail.emergencyContact?.relationship || 'Family'}):{' '}
-                  <span className="text-white font-mono">
+                  <span className="text-[#FFFFFF] font-mono">
                     {selectedPatientForDetail.emergencyContact?.phone}
                   </span>
                 </p>
@@ -280,12 +280,12 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
 
               {/* Consultation History */}
               <div>
-                <h4 className="font-bold text-white mb-2 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-sky-400" />
+                <h4 className="font-bold text-[#FFFFFF] mb-2 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-[#FFFFFF]" />
                   Clinical History & Prescriptions
                 </h4>
                 {medicalRecords.filter((r) => r.patientId === selectedPatientForDetail.id).length === 0 ? (
-                  <p className="text-slate-500 italic p-4 text-center bg-slate-950 rounded-xl">
+                  <p className="text-zinc-500 italic p-4 text-center bg-[#0B0B0C] rounded-xl border border-white/10">
                     No clinical records or prescriptions filed yet.
                   </p>
                 ) : (
@@ -293,16 +293,16 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                     {medicalRecords
                       .filter((r) => r.patientId === selectedPatientForDetail.id)
                       .map((rec) => (
-                        <div key={rec.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800">
+                        <div key={rec.id} className="p-4 rounded-xl bg-[#0B0B0C] border border-white/10">
                           <div className="flex justify-between items-center mb-1">
-                            <span className="font-bold text-sky-400">{rec.diagnosis}</span>
-                            <span className="text-slate-500 text-[11px]">{rec.date}</span>
+                            <span className="font-bold text-[#FFFFFF]">{rec.diagnosis}</span>
+                            <span className="text-zinc-500 text-[11px]">{rec.date}</span>
                           </div>
-                          <p className="text-slate-300 mb-2">Symptoms: {rec.symptoms}</p>
-                          <div className="p-2 rounded bg-slate-900 border border-slate-800 text-[11px] space-y-1">
-                            <span className="font-semibold text-emerald-400">Prescription:</span>
+                          <p className="text-zinc-300 mb-2">Symptoms: {rec.symptoms}</p>
+                          <div className="p-2 rounded bg-[#141416] border border-white/10 text-[11px] space-y-1">
+                            <span className="font-semibold text-[#FFFFFF]">Prescription:</span>
                             {rec.prescriptions?.map((rx, idx) => (
-                              <div key={idx} className="text-slate-300">
+                              <div key={idx} className="text-zinc-300">
                                 • {rx.name} - {rx.dosage} ({rx.frequency}, {rx.duration})
                               </div>
                             ))}
@@ -317,7 +317,7 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setSelectedPatientForDetail(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold"
               >
                 Close Record
               </button>
@@ -328,48 +328,48 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
 
       {/* Add Patient Modal */}
       {isOpenAddPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-6 relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-sky-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-lg rounded-2xl bg-[#121214] border border-white/15 shadow-2xl p-6 relative">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <h3 className="text-base font-bold text-[#FFFFFF] flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#FFFFFF]" />
                 Register New Patient
               </h3>
-              <button onClick={onCloseAddPatient} className="text-slate-400 hover:text-white p-1">
+              <button onClick={onCloseAddPatient} className="text-zinc-400 hover:text-[#FFFFFF] p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddPatientSubmit} className="mt-4 space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Full Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Johnathan Doe"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                 />
                 {errors.fullName && <p className="text-[11px] text-rose-400 mt-1">{errors.fullName}</p>}
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">DOB</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">DOB</label>
                   <input
                     type="date"
                     value={formData.dob}
                     onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] focus:outline-none focus:border-white/50"
                   />
                   {errors.dob && <p className="text-[11px] text-rose-400 mt-1">{errors.dob}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Gender</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Gender</label>
                   <select
                     value={formData.gender}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] focus:outline-none focus:border-white/50"
                   >
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -377,11 +377,11 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Blood Group</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Blood Group</label>
                   <select
                     value={formData.bloodGroup}
                     onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] focus:outline-none focus:border-white/50"
                   >
                     <option value="A+">A+</option>
                     <option value="A-">A-</option>
@@ -397,31 +397,31 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Phone Number</label>
                   <input
                     type="text"
                     placeholder="+1 (555) 000-0000"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                   />
                   {errors.phone && <p className="text-[11px] text-rose-400 mt-1">{errors.phone}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Email</label>
                   <input
                     type="email"
                     placeholder="patient@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                   />
                   {errors.email && <p className="text-[11px] text-rose-400 mt-1">{errors.email}</p>}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">
                   Allergies (comma separated)
                 </label>
                 <input
@@ -429,13 +429,13 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                   placeholder="e.g. Penicillin, Peanuts, Sulfa"
                   value={formData.allergies}
                   onChange={(e) => setFormData({ ...formData, allergies: e.target.value })}
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">
                     Emergency Contact Name
                   </label>
                   <input
@@ -443,14 +443,14 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                     placeholder="e.g. Jane Doe"
                     value={formData.emergencyContactName}
                     onChange={(e) => setFormData({ ...formData, emergencyContactName: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                   />
                   {errors.emergencyContactName && (
                     <p className="text-[11px] text-rose-400 mt-1">{errors.emergencyContactName}</p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">
                     Emergency Contact Phone
                   </label>
                   <input
@@ -458,7 +458,7 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                     placeholder="+1 (555) 999-9999"
                     value={formData.emergencyContactPhone}
                     onChange={(e) => setFormData({ ...formData, emergencyContactPhone: e.target.value })}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-xl bg-[#0B0B0C] border border-white/15 text-xs px-3 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/50"
                   />
                   {errors.emergencyContactPhone && (
                     <p className="text-[11px] text-rose-400 mt-1">{errors.emergencyContactPhone}</p>
@@ -470,13 +470,13 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                 <button
                   type="button"
                   onClick={onCloseAddPatient}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-[#FFFFFF]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/30 transition"
+                  className="px-5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold shadow-lg shadow-white/10 transition"
                 >
                   Save Patient Record
                 </button>
