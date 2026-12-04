@@ -29,45 +29,6 @@ An intelligent, zero-latency clinical operations dashboard and electronic health
 
 ---
 
-## 🚀 Getting Started
-
-### 1. Installation
-```bash
-# Clone the repository
-git clone https://github.com/your-username/health-clinic-management-system.git
-cd health-clinic-management-system
-
-# Install dependencies
-npm install
-```
-
-### 2. Development Server
-```bash
-npm run dev
-# Or on Windows:
-npm.cmd run dev
-```
-Open your browser at `http://localhost:5173/`.
-
-### 3. Build for Production
-```bash
-npm run build
-```
-
----
-
-## 🔒 Database & RLS Security
-
-The database schema and policies are defined in [`supabase/schema.sql`](./supabase/schema.sql). To connect a live Supabase database:
-1. Create a free project at [Supabase](https://supabase.com).
-2. Run `supabase/schema.sql` in the Supabase SQL Editor.
-3. Add your credentials to `.env`:
-   ```env
-   VITE_SUPABASE_URL=https://your-project.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key
-   ```
-
----
 
 ## 📄 License
 MIT License
