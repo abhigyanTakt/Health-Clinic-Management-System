@@ -186,7 +186,7 @@ export function App() {
 
   // 4. FULL CLINIC OPERATIONS SUITE (For admin or deep exploration)
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B0B0C] text-[#FFFFFF] font-sans">
+    <div className="min-h-screen flex flex-col bg-[#0B0B0C] text-[#FFFFFF] font-backend">
       {/* Top Glass Navigation Bar */}
       <Navbar />
 

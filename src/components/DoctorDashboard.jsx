@@ -84,7 +84,7 @@ export function DoctorDashboard({ user, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0B0C] text-[#FFFFFF] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#0B0B0C] text-[#FFFFFF] flex flex-col font-backend">
       {/* Top Doctor Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0B0B0C]/90 backdrop-blur-xl border-b border-white/10 px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">

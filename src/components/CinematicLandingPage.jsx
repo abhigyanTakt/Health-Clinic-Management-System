@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import TechText from './TechText';
 
 const VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260314_131748_f2ca2a28-fed7-44c8-b9a9-bd9acdd5ec31.mp4';
@@ -30,7 +31,7 @@ export function CinematicLandingPage({ onOpenAuth, onQuickDemoLogin }) {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#0B0B0C] text-[#FFFFFF] select-none">
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#0B0B0C] text-[#FFFFFF] select-none font-frontend">
       {/* Background Cinematic Video — High Visibility & Crisp Clarity for Characters */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <video
@@ -60,21 +61,7 @@ export function CinematicLandingPage({ onOpenAuth, onQuickDemoLogin }) {
       <div className="relative z-10 min-h-screen flex flex-col justify-between px-4 sm:px-8 md:px-12 lg:px-20 py-6 max-w-[1920px] mx-auto w-full">
         {/* Navigation Bar */}
         <header className="w-full flex items-center justify-between animate-fade-rise">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#FFFFFF] to-zinc-400 p-[1.5px] shadow-lg shadow-white/10">
-              <div className="w-full h-full rounded-full bg-[#0B0B0C] flex items-center justify-center">
-                <HeartPulse className="w-5 h-5 text-[#FFFFFF]" />
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif-display text-2xl sm:text-3xl tracking-wider font-semibold text-[#FFFFFF]">
-                PulseCare<span className="text-xs align-super text-zinc-300 font-sans ml-0.5">®</span>
-              </span>
-              <span className="text-[10px] tracking-widest text-zinc-400 uppercase -mt-1 font-mono">
-                Clinical OS
-              </span>
-            </div>
-          </div>
+          <div className="hidden lg:block w-32" aria-hidden="true" />
 
           <nav className="hidden lg:flex items-center gap-10 text-sm font-medium text-zinc-300 drop-shadow-md">
             <a href="#features" className="hover:text-[#FFFFFF] transition">Clinical AI</a>
@@ -127,10 +114,26 @@ export function CinematicLandingPage({ onOpenAuth, onQuickDemoLogin }) {
             <span>Next-Generation Autonomous Healthcare Platform</span>
           </div>
 
-          {/* Requested Hero Typography — Wide, crisp & elegant with text-shadow */}
-          <h1 className="font-serif-display italic text-5xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tight leading-[1.06] text-[#FFFFFF] animate-fade-rise drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)] max-w-5xl">
-            Where dreams rise through the silence.
-          </h1>
+          {/* Hero Brand Logo + Interactive TechText */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 w-full max-w-4xl animate-fade-rise drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-[#FFFFFF] to-zinc-400 p-[2px] shadow-xl shadow-white/15 shrink-0">
+              <div className="w-full h-full rounded-full bg-[#0B0B0C] flex items-center justify-center">
+                <HeartPulse className="w-8 h-8 sm:w-10 sm:h-10 text-[#FFFFFF]" />
+              </div>
+            </div>
+            <div className="w-full max-w-2xl h-[120px] sm:h-[150px] md:h-[180px]">
+              <TechText
+                text="PulseCare"
+                fontFamily="'Space Grotesk', sans-serif"
+                fontWeight={700}
+                fontSize={140}
+                letterSpacing={-0.04}
+                color="#FFFFFF"
+                accentColor="#FFFFFF"
+                intro="metrics"
+              />
+            </div>
+          </div>
 
           {/* Subheading */}
           <p className="mt-5 text-base sm:text-lg md:text-xl text-zinc-200 max-w-3xl font-normal leading-relaxed animate-fade-rise-delay drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
