@@ -22,9 +22,19 @@ import {
   ArrowLeft,
   ZoomIn,
   ZoomOut,
+  Loader2,
+  Radio,
 } from 'lucide-react';
 import { BODY_PART_CATEGORIES, SPECIALTY_HOSPITALS } from '../lib/hospitalsData';
+import {
+  CITY_HUBS,
+  fetchLiveNearbyHospitals,
+  geocodeLocation,
+  haversineKm,
+  reverseGeocode,
+} from '../lib/liveLocationApi';
 import { formatINR } from '../lib/currency';
+import JellyRadio from './JellyRadio';
 
 const CATEGORY_ICONS = {
   all: Layers,
@@ -38,23 +48,11 @@ const CATEGORY_ICONS = {
   eye: Eye,
 };
 
-function haversineKm(lat1, lng1, lat2, lng2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-// Project India lat/lng bounds to a 0..100% coordinate space on the interactive vector map
 const GEO_BOUNDS = {
   minLat: 7.5,
   maxLat: 31.5,
   minLng: 68.0,
-  maxLng: 86.5,
+  maxLng: 90.0,
 };
 
 function projectToMapPercent(lat, lng, focusCenter = null, zoomFactor = 1) {
@@ -82,56 +80,171 @@ export function HospitalLocatorMap({
     setPrevInitialBodyPart(initialBodyPart);
     setSelectedBodyPart(initialBodyPart);
   }
-  const [selectedCity, setSelectedCity] = useState('all');
+
+  const [locationQuery, setLocationQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeLocation, setActiveLocation] = useState(null); // { lat, lng, label, isGps }
+  const [radiusKm, setRadiusKm] = useState(15);
+  const [liveHospitals, setLiveHospitals] = useState([]);
+  const [isLoadingLive, setIsLoadingLive] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('');
+
   const [selectedHospitalId, setSelectedHospitalId] = useState(SPECIALTY_HOSPITALS[0].id);
   const [mapMode, setMapMode] = useState('interactive'); // 'interactive' | 'street'
-  const [zoomLevel, setZoomLevel] = useState(1); // 1 (All India) | 4 (Regional) | 12 (City Cluster)
-  const [userCoords, setUserCoords] = useState(null);
-  const [geoStatus, setGeoStatus] = useState('');
+  const [zoomLevel, setZoomLevel] = useState(1); // 1 (All India) | 6 (Regional) | 28..110 (Metro/City)
 
-  const cities = useMemo(() => {
-    const unique = Array.from(new Set(SPECIALTY_HOSPITALS.map((h) => h.city))).sort();
-    return ['all', ...unique];
-  }, []);
+  const zoomForRadius = (km) => (km <= 10 ? 110 : km <= 25 ? 50 : 28);
+
+  const activateLocation = async (loc, { isGps = false, radius = radiusKm } = {}) => {
+    setActiveLocation({ ...loc, isGps });
+    setZoomLevel(zoomForRadius(radius));
+    setIsLoadingLive(true);
+    setLocationStatus(`Searching live hospitals & specialty clinics near ${loc.label}...`);
+
+    const nearby = await fetchLiveNearbyHospitals(
+      loc.lat,
+      loc.lng,
+      Math.min(radius, 35) * 1000,
+      loc.city || loc.label
+    );
+    setLiveHospitals(nearby);
+    if (nearby.length > 0) {
+      setSelectedHospitalId(nearby[0].id);
+    }
+    setIsLoadingLive(false);
+
+    if (nearby.length > 0) {
+      setLocationStatus(
+        `Live: Found ${nearby.length} real hospitals & clinics near ${loc.label} (OpenStreetMap + curated institutes)`
+      );
+    } else {
+      setLocationStatus(
+        `Centered on ${loc.label} (${loc.lat.toFixed(3)}°, ${loc.lng.toFixed(3)}°) — showing nearest specialty centers`
+      );
+    }
+  };
+
+  const handleCityHubSelect = async (hubId) => {
+    if (hubId === 'all') {
+      setActiveLocation(null);
+      setLiveHospitals([]);
+      setLocationQuery('');
+      setLocationStatus('');
+      setZoomLevel(1);
+      return;
+    }
+
+    const hub = CITY_HUBS.find((c) => c.id === hubId);
+    if (!hub) return;
+    setLocationQuery(hub.label);
+    await activateLocation({ lat: hub.lat, lng: hub.lng, label: hub.label, city: hub.label });
+  };
+
+  const handleLocationSearchSubmit = async (e) => {
+    e.preventDefault();
+    if (!locationQuery.trim()) return;
+    setIsLoadingLive(true);
+    setLocationStatus(`Locating "${locationQuery.trim()}"...`);
+
+    const resolved = await geocodeLocation(locationQuery);
+    if (!resolved) {
+      setIsLoadingLive(false);
+      setLocationStatus(`Could not locate "${locationQuery}". Try another city or area (e.g. Delhi, Mumbai, Pune).`);
+      return;
+    }
+    await activateLocation({
+      lat: resolved.lat,
+      lng: resolved.lng,
+      label: resolved.label,
+      city: resolved.label,
+    });
+  };
+
+  const handleUseLiveGps = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('Geolocation is not supported by your browser.');
+      return;
+    }
+    setIsLoadingLive(true);
+    setLocationStatus('Detecting your real-time GPS coordinates...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const rev = await reverseGeocode(lat, lng);
+        setLocationQuery(rev.label);
+        await activateLocation(
+          { lat, lng, label: rev.label, city: rev.city },
+          { isGps: true }
+        );
+      },
+      () => {
+        setIsLoadingLive(false);
+        setLocationStatus('Location permission denied — select a city chip or search a city like "Delhi".');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const combinedHospitals = useMemo(() => {
+    const merged = [...SPECIALTY_HOSPITALS];
+    const seen = new Set(merged.map((h) => h.name.toLowerCase()));
+
+    for (const live of liveHospitals) {
+      const key = live.name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(live);
+      }
+    }
+    return merged;
+  }, [liveHospitals]);
 
   const filteredHospitals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const list = SPECIALTY_HOSPITALS.filter((hosp) => {
-      const matchesBodyPart =
-        selectedBodyPart === 'all' ||
-        hosp.bodyPart === selectedBodyPart ||
-        hosp.secondaryBodyParts?.includes(selectedBodyPart);
+    const list = combinedHospitals
+      .filter((hosp) => {
+        const matchesBodyPart =
+          selectedBodyPart === 'all' ||
+          hosp.bodyPart === selectedBodyPart ||
+          hosp.secondaryBodyParts?.includes(selectedBodyPart);
 
-      const matchesCity = selectedCity === 'all' || hosp.city === selectedCity;
+        const matchesQuery =
+          !q ||
+          hosp.name.toLowerCase().includes(q) ||
+          hosp.city.toLowerCase().includes(q) ||
+          hosp.state.toLowerCase().includes(q) ||
+          hosp.bestForBadge.toLowerCase().includes(q) ||
+          hosp.bodyPart.toLowerCase().includes(q) ||
+          hosp.facilities.some((f) => f.toLowerCase().includes(q));
 
-      const matchesQuery =
-        !q ||
-        hosp.name.toLowerCase().includes(q) ||
-        hosp.city.toLowerCase().includes(q) ||
-        hosp.state.toLowerCase().includes(q) ||
-        hosp.bestForBadge.toLowerCase().includes(q) ||
-        hosp.bodyPart.toLowerCase().includes(q) ||
-        hosp.facilities.some((f) => f.toLowerCase().includes(q));
+        return matchesBodyPart && matchesQuery;
+      })
+      .map((hosp) => ({
+        ...hosp,
+        isPrimaryMatch: selectedBodyPart === 'all' || hosp.bodyPart === selectedBodyPart,
+        distanceKm: activeLocation
+          ? haversineKm(activeLocation.lat, activeLocation.lng, hosp.lat, hosp.lng)
+          : null,
+      }));
 
-      return matchesBodyPart && matchesCity && matchesQuery;
-    }).map((hosp) => ({
-      ...hosp,
-      isPrimaryMatch: selectedBodyPart === 'all' || hosp.bodyPart === selectedBodyPart,
-      distanceKm: userCoords
-        ? haversineKm(userCoords.lat, userCoords.lng, hosp.lat, hosp.lng)
-        : null,
-    }));
+    if (activeLocation) {
+      const withinRadius = list.filter((h) => h.distanceKm !== null && h.distanceKm <= radiusKm);
+      const effective = withinRadius.length > 0 ? withinRadius : list;
+      return effective
+        .sort((a, b) => {
+          if (a.isPrimaryMatch !== b.isPrimaryMatch) return a.isPrimaryMatch ? -1 : 1;
+          return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
+        })
+        .slice(0, 40);
+    }
 
     return list.sort((a, b) => {
       if (a.isPrimaryMatch !== b.isPrimaryMatch) return a.isPrimaryMatch ? -1 : 1;
-      if (userCoords && a.distanceKm !== null && b.distanceKm !== null) {
-        return a.distanceKm - b.distanceKm;
-      }
       return b.rating - a.rating;
     });
-  }, [selectedBodyPart, selectedCity, searchQuery, userCoords]);
+  }, [combinedHospitals, selectedBodyPart, searchQuery, activeLocation, radiusKm]);
 
   const selectedHospital = useMemo(() => {
     return (
@@ -141,34 +254,14 @@ export function HospitalLocatorMap({
     );
   }, [filteredHospitals, selectedHospitalId]);
 
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      setGeoStatus('Geolocation is not supported by your browser.');
-      return;
-    }
-    setGeoStatus('Locating...');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-        setGeoStatus('Sorted by distance from your location');
-      },
-      () => {
-        setGeoStatus('Location permission denied — showing top-rated hospitals.');
-      },
-      { timeout: 6000 }
-    );
-  };
+  const focusCenter = useMemo(() => {
+    if (zoomLevel <= 1) return null;
+    if (activeLocation) return { lat: activeLocation.lat, lng: activeLocation.lng };
+    if (selectedHospital) return { lat: selectedHospital.lat, lng: selectedHospital.lng };
+    return null;
+  }, [zoomLevel, activeLocation, selectedHospital]);
 
-  // Spread overlapping pins within the same city slightly so every marker is easy to click
   const pinPositions = useMemo(() => {
-    const focusCenter =
-      zoomLevel > 1 && selectedHospital
-        ? { lat: selectedHospital.lat, lng: selectedHospital.lng }
-        : null;
-
     const raw = filteredHospitals.map((h) => ({
       hospital: h,
       ...projectToMapPercent(h.lat, h.lng, focusCenter, zoomLevel),
@@ -186,38 +279,45 @@ export function HospitalLocatorMap({
         }
       }
       if (overlapCount > 0) {
-        const angle = overlapCount * ((Math.PI * 2) / 5);
-        const radius = 3.2 + Math.floor(overlapCount / 5) * 2.2;
+        const angle = overlapCount * ((Math.PI * 2) / 6);
+        const radius = 3.2 + Math.floor(overlapCount / 6) * 2.2;
         current.x += Math.cos(angle) * radius;
         current.y += Math.sin(angle) * radius;
       }
       adjusted.push(current);
     }
     return adjusted;
-  }, [filteredHospitals, zoomLevel, selectedHospital]);
+  }, [filteredHospitals, focusCenter, zoomLevel]);
+
+  const activeLocationPin = useMemo(() => {
+    if (!activeLocation) return null;
+    return projectToMapPercent(activeLocation.lat, activeLocation.lng, focusCenter, zoomLevel);
+  }, [activeLocation, focusCenter, zoomLevel]);
 
   const osmEmbedUrl = useMemo(() => {
     if (!selectedHospital) return '';
     const { lat, lng } = selectedHospital;
-    const delta = 0.025;
+    const delta = 0.02;
     const bbox = `${(lng - delta).toFixed(5)},${(lat - delta).toFixed(5)},${(lng + delta).toFixed(5)},${(lat + delta).toFixed(5)}`;
     return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat.toFixed(5)},${lng.toFixed(5)}`;
   }, [selectedHospital]);
 
   const googleMapsDirectionsUrl = selectedHospital
-    ? `https://www.google.com/maps/dir/?api=1&destination=${selectedHospital.lat},${selectedHospital.lng}`
+    ? `https://www.google.com/maps/dir/?api=1${
+        activeLocation?.isGps ? `&origin=${activeLocation.lat},${activeLocation.lng}` : ''
+      }&destination=${selectedHospital.lat},${selectedHospital.lng}`
     : '#';
+
   const googleMapsViewUrl = selectedHospital
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
         `${selectedHospital.name}, ${selectedHospital.city}`
       )}`
     : '#';
 
-  const SelectedCategoryIcon =
-    CATEGORY_ICONS[selectedHospital?.bodyPart || 'all'] || MapPin;
+  const SelectedCategoryIcon = CATEGORY_ICONS[selectedHospital?.bodyPart || 'all'] || MapPin;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header Banner */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-2xl bg-[#121214] border border-white/15 backdrop-blur-xl">
         <div className="flex items-center gap-3">
@@ -227,14 +327,20 @@ export function HospitalLocatorMap({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg font-bold text-[#FFFFFF] tracking-tight">
-                Organ & Specialty Hospital Map Locator
+                Real-Time Near-Me &amp; Specialty Hospital Map
               </h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white/10 text-[#FFFFFF] border border-white/20">
                 {filteredHospitals.length} Centers
               </span>
+              {activeLocation && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFFFF] text-[#0B0B0C] flex items-center gap-1">
+                  <Radio className="w-3 h-3" />
+                  {activeLocation.label}
+                </span>
+              )}
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Find top-rated hospitals & clinics mapped by body part — Heart, Surgery, Kidney, Brain, Orthopedics, Lungs, Liver & Eye.
+              Use live GPS or enter any city/area (e.g. Delhi, Noida, Mumbai, Jaipur) to locate nearby Heart, Surgery, Kidney, Brain, Ortho, Lungs, Liver &amp; Eye hospitals.
             </p>
           </div>
         </div>
@@ -242,18 +348,23 @@ export function HospitalLocatorMap({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={handleUseMyLocation}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] hover:bg-white/10 border border-white/15 text-xs font-semibold text-[#FFFFFF] transition cursor-pointer"
+            onClick={handleUseLiveGps}
+            disabled={isLoadingLive}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold transition cursor-pointer disabled:opacity-60"
           >
-            <LocateFixed className="w-3.5 h-3.5" />
-            <span>{userCoords ? 'Refresh My Location' : 'Sort Near Me'}</span>
+            {isLoadingLive ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <LocateFixed className="w-3.5 h-3.5" />
+            )}
+            <span>Use Live GPS</span>
           </button>
 
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] hover:bg-white/10 border border-white/15 text-[#FFFFFF] text-xs font-semibold transition cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{backLabel}</span>
@@ -262,18 +373,94 @@ export function HospitalLocatorMap({
         </div>
       </div>
 
-      {geoStatus && (
-        <div className="px-4 py-2 rounded-xl bg-[#121214] border border-white/10 text-xs text-zinc-300 flex items-center justify-between">
-          <span>{geoStatus}</span>
-          {userCoords && (
-            <span className="font-mono text-[11px] text-zinc-400">
-              GPS: {userCoords.lat.toFixed(3)}, {userCoords.lng.toFixed(3)}
-            </span>
-          )}
-        </div>
-      )}
+      {/* Real-Time City / Area Search + Quick City Chips */}
+      <div className="p-4 rounded-2xl bg-[#121214] border border-white/10 space-y-3">
+        <form onSubmit={handleLocationSearchSubmit} className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <LocateFixed className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={locationQuery}
+              onChange={(e) => setLocationQuery(e.target.value)}
+              placeholder="Enter real-time city or area (e.g., Delhi, Connaught Place, Gurugram, Pune, Jaipur)..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-xs text-[#FFFFFF] placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
+            />
+          </div>
 
-      {/* Body Part / Organ Filter Pills */}
+          {activeLocation && (
+            <select
+              value={radiusKm}
+              onChange={async (e) => {
+                const nextRad = Number(e.target.value);
+                setRadiusKm(nextRad);
+                await activateLocation(activeLocation, {
+                  isGps: activeLocation.isGps,
+                  radius: nextRad,
+                });
+              }}
+              className="px-3 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-xs text-[#FFFFFF] focus:outline-none"
+            >
+              <option value={10}>Within 10 km</option>
+              <option value={15}>Within 15 km</option>
+              <option value={25}>Within 25 km</option>
+              <option value={50}>Within 50 km</option>
+            </select>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoadingLive || !locationQuery.trim()}
+            className="px-4 py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 disabled:opacity-45 text-[#0B0B0C] text-xs font-bold transition cursor-pointer shrink-0"
+          >
+            Search Live Nearby
+          </button>
+        </form>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            type="button"
+            onClick={() => handleCityHubSelect('all')}
+            className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+              !activeLocation
+                ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                : 'bg-[#0B0B0C] text-zinc-400 hover:text-[#FFFFFF] border border-white/10'
+            }`}
+          >
+            All India
+          </button>
+          {CITY_HUBS.map((hub) => {
+            const isActive =
+              activeLocation && !activeLocation.isGps && activeLocation.label === hub.label;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => handleCityHubSelect(hub.id)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                    : 'bg-[#0B0B0C] text-zinc-400 hover:text-[#FFFFFF] border border-white/10'
+                }`}
+              >
+                {hub.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {locationStatus && (
+          <div className="px-3 py-2 rounded-xl bg-[#0B0B0C] border border-white/10 text-[11px] text-zinc-300 flex items-center justify-between gap-2">
+            <span>{locationStatus}</span>
+            {activeLocation && (
+              <span className="font-mono text-zinc-400 shrink-0">
+                {activeLocation.lat.toFixed(3)}° N, {activeLocation.lng.toFixed(3)}° E
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Body Part / Organ Filter Pills & Hospital Keyword Search */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {BODY_PART_CATEGORIES.map((cat) => {
@@ -297,40 +484,25 @@ export function HospitalLocatorMap({
           })}
         </div>
 
-        {/* Search & City Filter Row */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search hospital, treatment (bypass, dialysis, robotic surgery), or city..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-xs text-[#FFFFFF] placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
-            />
-          </div>
-
-          <select
-            value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-xs text-[#FFFFFF] focus:outline-none focus:border-white/40 sm:w-52"
-          >
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c === 'all' ? 'All Cities (India)' : c}
-              </option>
-            ))}
-          </select>
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter hospitals by name, treatment (bypass, dialysis, robotic surgery), or facility..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#121214] border border-white/10 text-xs text-[#FFFFFF] placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
+          />
         </div>
       </div>
 
-      {/* Main Split: Interactive Map + Directory List */}
+      {/* Main Split: Directory List + Interactive Map */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Hospital & Clinic List */}
         <div className="lg:col-span-5 space-y-3 max-h-[600px] overflow-y-auto pr-1">
           {filteredHospitals.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[#121214] border border-white/10 text-center text-xs text-zinc-400">
-              No specialty hospitals matched your filters. Try selecting &quot;All Organs & Care&quot;.
+              No specialty hospitals matched your filters. Try selecting &quot;All Organs &amp; Care&quot; or increasing radius.
             </div>
           ) : (
             filteredHospitals.map((hosp) => {
@@ -339,9 +511,7 @@ export function HospitalLocatorMap({
               return (
                 <div
                   key={hosp.id}
-                  onClick={() => {
-                    setSelectedHospitalId(hosp.id);
-                  }}
+                  onClick={() => setSelectedHospitalId(hosp.id)}
                   className={`p-4 rounded-2xl border cursor-pointer transition space-y-2.5 ${
                     isSelected
                       ? 'bg-[#18181B] border-white/50 shadow-lg shadow-white/5'
@@ -349,7 +519,7 @@ export function HospitalLocatorMap({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                           isSelected
@@ -359,7 +529,7 @@ export function HospitalLocatorMap({
                       >
                         <Icon className="w-4 h-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-sm font-bold text-[#FFFFFF] leading-snug">
                           {hosp.name}
                         </h3>
@@ -384,6 +554,11 @@ export function HospitalLocatorMap({
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFFFF] text-[#0B0B0C]">
                       {hosp.bestForBadge}
                     </span>
+                    {hosp.isLiveOsm && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        Live OSM
+                      </span>
+                    )}
                     {hosp.emergency24x7 && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-zinc-200 border border-white/15">
                         24/7 ER
@@ -407,39 +582,28 @@ export function HospitalLocatorMap({
         <div className="lg:col-span-7 space-y-4">
           <div className="rounded-2xl bg-[#121214] border border-white/15 overflow-hidden shadow-xl">
             {/* Map Mode & Zoom Controls */}
-            <div className="px-4 py-3 bg-[#0B0B0C] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 bg-[#141416] p-1 rounded-xl border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setMapMode('interactive')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    mapMode === 'interactive'
-                      ? 'bg-[#FFFFFF] text-[#0B0B0C]'
-                      : 'text-zinc-400 hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Interactive Pin Map</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapMode('street')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    mapMode === 'street'
-                      ? 'bg-[#FFFFFF] text-[#0B0B0C]'
-                      : 'text-zinc-400 hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>Live Street Map (OSM)</span>
-                </button>
-              </div>
+            <div className="px-4 py-2.5 bg-[#0B0B0C] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <JellyRadio
+                items={[
+                  { value: 'interactive', label: 'Interactive Pin Map', icon: <MapPin className="w-3.5 h-3.5" /> },
+                  { value: 'street', label: 'Live Street Map (OSM)', icon: <Globe className="w-3.5 h-3.5" /> },
+                ]}
+                value={mapMode}
+                onChange={(val) => setMapMode(val)}
+                chipColor="#18181B"
+                activeColor="#FFFFFF"
+                textColor="#A1A1AA"
+                activeTextColor="#0B0B0C"
+                size="sm"
+                radius={10}
+                ariaLabel="Map view mode"
+              />
 
               {mapMode === 'interactive' ? (
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setZoomLevel((z) => (z === 12 ? 4 : 1))}
+                    onClick={() => setZoomLevel((z) => (z > 20 ? 6 : 1))}
                     disabled={zoomLevel === 1}
                     className="p-1.5 rounded-lg bg-[#141416] border border-white/10 text-zinc-300 hover:text-[#FFFFFF] disabled:opacity-40 transition cursor-pointer"
                     title="Zoom Out"
@@ -447,14 +611,14 @@ export function HospitalLocatorMap({
                     <ZoomOut className="w-3.5 h-3.5" />
                   </button>
                   <span className="text-[11px] font-mono text-zinc-400 px-1.5">
-                    {zoomLevel === 1 ? 'National View' : zoomLevel === 4 ? 'Regional Zoom' : 'City Focus'}
+                    {zoomLevel === 1 ? 'National View' : zoomLevel <= 10 ? 'Regional Zoom' : 'Local Focus'}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setZoomLevel((z) => (z === 1 ? 4 : 12))}
-                    disabled={zoomLevel === 12}
+                    onClick={() => setZoomLevel((z) => (z === 1 ? 6 : zoomForRadius(radiusKm)))}
+                    disabled={zoomLevel >= 28}
                     className="p-1.5 rounded-lg bg-[#141416] border border-white/10 text-zinc-300 hover:text-[#FFFFFF] disabled:opacity-40 transition cursor-pointer"
-                    title="Focus Selected Hospital Region"
+                    title="Zoom In"
                   >
                     <ZoomIn className="w-3.5 h-3.5" />
                   </button>
@@ -471,7 +635,6 @@ export function HospitalLocatorMap({
             {/* Map Body */}
             {mapMode === 'interactive' ? (
               <div className="relative h-[360px] bg-[#0B0B0C] overflow-hidden select-none">
-                {/* Coordinate Grid & Stylized India Silhouette */}
                 <svg
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
@@ -503,13 +666,28 @@ export function HospitalLocatorMap({
                   )}
                 </svg>
 
+                {/* Active Location Center Marker (User GPS or City Center) */}
+                {activeLocationPin &&
+                  activeLocationPin.x >= 0 &&
+                  activeLocationPin.x <= 100 &&
+                  activeLocationPin.y >= 0 &&
+                  activeLocationPin.y <= 100 && (
+                    <div
+                      style={{ left: `${activeLocationPin.x}%`, top: `${activeLocationPin.y}%` }}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none"
+                    >
+                      <span className="absolute -inset-4 rounded-full border border-emerald-400/50 animate-ping" />
+                      <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0B0B0C] shadow-lg" />
+                    </div>
+                  )}
+
                 {/* Hospital Pins */}
                 {pinPositions.map(({ hospital, x, y }) => {
                   if (x < -5 || x > 105 || y < -5 || y > 105) return null;
                   const isSelected = selectedHospital?.id === hospital.id;
                   const Icon = CATEGORY_ICONS[hospital.bodyPart] || MapPin;
-                  const clampedX = Math.min(93, Math.max(7, x));
-                  const clampedY = Math.min(90, Math.max(10, y));
+                  const clampedX = Math.min(92, Math.max(8, x));
+                  const clampedY = Math.min(88, Math.max(10, y));
 
                   return (
                     <button
@@ -533,8 +711,8 @@ export function HospitalLocatorMap({
                         }`}
                       >
                         <Icon className="w-3 h-3 shrink-0" />
-                        <span className="text-[10px] font-bold whitespace-nowrap">
-                          {hospital.city}
+                        <span className="text-[10px] font-bold whitespace-nowrap max-w-[110px] truncate">
+                          {zoomLevel > 10 ? hospital.name : hospital.city}
                         </span>
                       </div>
                     </button>
@@ -544,7 +722,9 @@ export function HospitalLocatorMap({
                 {/* Map Legend Overlay */}
                 <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                   <div className="px-3 py-1.5 rounded-xl bg-[#0B0B0C]/90 border border-white/15 text-[11px] text-zinc-300 backdrop-blur-md">
-                    Click any pin to inspect specialty center &amp; open live street directions
+                    {activeLocation
+                      ? `Showing centers near ${activeLocation.label} • Green dot = search center`
+                      : 'Click any pin or choose a city (e.g. Delhi NCR) above'}
                   </div>
                   {selectedHospital && (
                     <button
@@ -604,7 +784,10 @@ export function HospitalLocatorMap({
                     OPD {formatINR(selectedHospital.consultationFee)}
                   </div>
                   <div className="text-[11px] text-zinc-400">
-                    ★ {selectedHospital.rating} ({selectedHospital.reviewsCount.toLocaleString('en-IN')} reviews)
+                    ★ {selectedHospital.rating}
+                    {selectedHospital.reviewsCount
+                      ? ` (${selectedHospital.reviewsCount.toLocaleString('en-IN')} reviews)`
+                      : ' • OpenStreetMap'}
                   </div>
                 </div>
               </div>
@@ -612,7 +795,7 @@ export function HospitalLocatorMap({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div className="p-2.5 rounded-xl bg-[#0B0B0C] border border-white/10 flex items-center gap-2 text-zinc-300">
                   <Phone className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
-                  <span className="font-mono">{selectedHospital.phone}</span>
+                  <span className="font-mono truncate">{selectedHospital.phone}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#0B0B0C] border border-white/10 flex items-center gap-2 text-zinc-300 sm:col-span-2">
                   <Clock className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
@@ -642,6 +825,7 @@ export function HospitalLocatorMap({
               <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[11px] font-mono text-zinc-400">
                   Coordinates: {selectedHospital.lat.toFixed(4)}, {selectedHospital.lng.toFixed(4)}
+                  {selectedHospital.distanceKm !== null && ` • ${selectedHospital.distanceKm.toFixed(1)} km`}
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">

@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ML_API_BASE, saveAuthSession } from '../lib/auth';
+import CodeSlots from './CodeSlots';
+import JellyRadio from './JellyRadio';
 
 const COUNTRY_REGIONS = [
   { code: 'IN', name: 'India', dialCode: '+91', flag: '🇮🇳', format: '98765 43210' },
@@ -93,11 +95,13 @@ export function MultiProviderAuthModal({
   const [smsDeliveryChannel, setSmsDeliveryChannel] = useState('simulator');
   const [otpCode, setOtpCode] = useState('');
   const [otpCountdown, setOtpCountdown] = useState(0);
+  const [signupOtpStatus, setSignupOtpStatus] = useState('idle');
 
   // Login-specific fields (for returning users)
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginWithOtp, setLoginWithOtp] = useState(false);
+  const [loginOtpStatus, setLoginOtpStatus] = useState('idle');
 
   // UI status
   const [isLoading, setIsLoading] = useState(false);
@@ -264,6 +268,8 @@ export function MultiProviderAuthModal({
 
     if (contactMethod === 'phone') {
       if (!enteredOtp || enteredOtp.length < 6) {
+        setSignupOtpStatus('error');
+        setTimeout(() => setSignupOtpStatus('idle'), 900);
         setErrorMsg('Please enter the full 6-digit verification code.');
         return;
       }
@@ -296,14 +302,20 @@ export function MultiProviderAuthModal({
         if (verifyRes) {
           const verifyData = await verifyRes.json();
           if (!verifyRes.ok || !verifyData.valid) {
+            setSignupOtpStatus('error');
+            setTimeout(() => setSignupOtpStatus('idle'), 900);
             throw new Error(verifyData.detail || verifyData.message || 'Invalid or expired OTP code.');
           }
           isCodeValid = true;
         }
 
         if (!isCodeValid) {
+          setSignupOtpStatus('error');
+          setTimeout(() => setSignupOtpStatus('idle'), 900);
           throw new Error('Invalid or expired OTP code. Please check the code and try again.');
         }
+
+        setSignupOtpStatus('success');
       }
 
       // 2. Persist in Database (Python SQLite Backend `pulsecare.db`) & Issue JWT
@@ -485,7 +497,15 @@ export function MultiProviderAuthModal({
 
       const loginData = await loginRes.json();
       if (!loginRes.ok) {
+        if (loginWithOtp) {
+          setLoginOtpStatus('error');
+          setTimeout(() => setLoginOtpStatus('idle'), 900);
+        }
         throw new Error(loginData.detail || 'Invalid login credentials');
+      }
+
+      if (loginWithOtp) {
+        setLoginOtpStatus('success');
       }
 
       const authedUser = loginData.user;
@@ -556,38 +576,27 @@ export function MultiProviderAuthModal({
         </div>
 
         {/* Mode Switch: Sign In vs Sign Up */}
-        <div className="flex rounded-xl bg-[#0B0B0C] p-1 mb-6 border border-white/10">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
+        <div className="flex justify-center rounded-2xl bg-[#0B0B0C] p-1 mb-6 border border-white/10 overflow-x-auto">
+          <JellyRadio
+            items={[
+              { value: 'login', label: 'Sign In (Returning User)' },
+              { value: 'signup', label: 'Register / Sign Up (New User)' },
+            ]}
+            value={mode}
+            onChange={(val) => {
+              setMode(val);
+              if (val === 'signup') setSignupStep(1);
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              mode === 'login'
-                ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow'
-                : 'text-zinc-400 hover:text-[#FFFFFF]'
-            }`}
-          >
-            Sign In (Returning User)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup');
-              setSignupStep(1);
-              setErrorMsg('');
-              setSuccessMsg('');
-            }}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              mode === 'signup'
-                ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow'
-                : 'text-zinc-400 hover:text-[#FFFFFF]'
-            }`}
-          >
-            Register / Sign Up (New User)
-          </button>
+            chipColor="#18181B"
+            activeColor="#FFFFFF"
+            textColor="#A1A1AA"
+            activeTextColor="#0B0B0C"
+            size="md"
+            radius={14}
+            ariaLabel="Authentication mode"
+          />
         </div>
 
         {/* Notifications / Alerts */}
@@ -669,31 +678,22 @@ export function MultiProviderAuthModal({
                   <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                     Choose Primary Contact & Verification Method
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setContactMethod('phone')}
-                      className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
-                        contactMethod === 'phone'
-                          ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
-                          : 'bg-[#0B0B0C] border-white/10 text-zinc-400 hover:text-[#FFFFFF]'
-                      }`}
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Mobile Number</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setContactMethod('email')}
-                      className={`p-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
-                        contactMethod === 'email'
-                          ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#0B0B0C]'
-                          : 'bg-[#0B0B0C] border-white/10 text-zinc-400 hover:text-[#FFFFFF]'
-                      }`}
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>Email Address</span>
-                    </button>
+                  <div className="flex justify-start">
+                    <JellyRadio
+                      items={[
+                        { value: 'phone', label: 'Mobile Number', icon: <Phone className="w-3.5 h-3.5" /> },
+                        { value: 'email', label: 'Email Address', icon: <Mail className="w-3.5 h-3.5" /> },
+                      ]}
+                      value={contactMethod}
+                      onChange={(val) => setContactMethod(val)}
+                      chipColor="#18181B"
+                      activeColor="#FFFFFF"
+                      textColor="#A1A1AA"
+                      activeTextColor="#0B0B0C"
+                      size="md"
+                      radius={14}
+                      ariaLabel="Primary contact method"
+                    />
                   </div>
                 </div>
 
@@ -1044,19 +1044,30 @@ export function MultiProviderAuthModal({
                       </div>
                     )}
 
-                    <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <div className="space-y-2">
+                      <label className="block text-xs font-medium text-zinc-300">
                         Enter 6-Digit Verification Code
                       </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
-                        placeholder="• • • • • •"
-                        className="w-full text-center tracking-[0.6em] font-mono text-lg py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] focus:outline-none focus:border-white/50"
-                      />
+                      <div className="flex justify-center py-2 rounded-2xl bg-[#0B0B0C] border border-white/15">
+                        <CodeSlots
+                          length={6}
+                          value={otpCode}
+                          status={signupOtpStatus}
+                          autoFocus
+                          onChange={(code) => {
+                            if (signupOtpStatus === 'error') setSignupOtpStatus('idle');
+                            setOtpCode(code);
+                          }}
+                          accentColor="#FFFFFF"
+                          inkColor="#FFFFFF"
+                          slotColor="#18181B"
+                          digitColor="#0B0B0C"
+                          slotSize={44}
+                          gap={8}
+                          radius={12}
+                          ariaLabel="6-digit SMS verification code"
+                        />
+                      </div>
                     </div>
                   </>
                 ) : (
@@ -1136,12 +1147,12 @@ export function MultiProviderAuthModal({
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-medium text-zinc-300">
                   {loginWithOtp ? 'Enter 6-Digit OTP Code' : 'Password'}
                 </label>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {loginWithOtp && (
                     <button
                       type="button"
@@ -1152,27 +1163,59 @@ export function MultiProviderAuthModal({
                       {otpCountdown > 0 ? `Resend in ${otpCountdown}s` : 'Send OTP'}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setLoginWithOtp(!loginWithOtp)}
-                    className="text-[11px] text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
-                  >
-                    {loginWithOtp ? 'Sign in with Password instead' : 'Sign in with Phone OTP instead'}
-                  </button>
+                  <JellyRadio
+                    items={[
+                      { value: 'password', label: 'Password' },
+                      { value: 'otp', label: 'Phone OTP' },
+                    ]}
+                    value={loginWithOtp ? 'otp' : 'password'}
+                    onChange={(val) => {
+                      setLoginWithOtp(val === 'otp');
+                      setLoginPassword('');
+                      setLoginOtpStatus('idle');
+                    }}
+                    chipColor="#18181B"
+                    activeColor="#FFFFFF"
+                    textColor="#A1A1AA"
+                    activeTextColor="#0B0B0C"
+                    size="sm"
+                    radius={12}
+                    ariaLabel="Login verification method"
+                  />
                 </div>
               </div>
 
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
-                <input
-                  type={showPassword ? 'text' : (loginWithOtp ? 'text' : 'password')}
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder={loginWithOtp ? 'Enter 6-digit OTP' : '••••••••••••'}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
-                />
-                {!loginWithOtp && (
+              {loginWithOtp ? (
+                <div className="flex justify-center py-2 rounded-2xl bg-[#0B0B0C] border border-white/15">
+                  <CodeSlots
+                    length={6}
+                    value={loginPassword}
+                    status={loginOtpStatus}
+                    onChange={(code) => {
+                      if (loginOtpStatus === 'error') setLoginOtpStatus('idle');
+                      setLoginPassword(code);
+                    }}
+                    accentColor="#FFFFFF"
+                    inkColor="#FFFFFF"
+                    slotColor="#18181B"
+                    digitColor="#0B0B0C"
+                    slotSize={44}
+                    gap={8}
+                    radius={12}
+                    ariaLabel="6-digit login OTP code"
+                  />
+                </div>
+              ) : (
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -1180,8 +1223,8 @@ export function MultiProviderAuthModal({
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Keep me signed in toggle */}
