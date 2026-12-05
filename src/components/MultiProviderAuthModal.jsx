@@ -19,9 +19,22 @@ import {
   Eye,
   EyeOff,
   Briefcase,
+  Building2,
+  MapPin,
+  ShieldCheck,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ML_API_BASE, saveAuthSession } from '../lib/auth';
+import {
+  INDIAN_STATES_AND_UTS,
+  TRUSTED_AUTHORIZATION_TYPES,
+  getIndianStateCoords,
+  isValidIndianMobile,
+  isValidIndianPin,
+  isValidIndianState,
+  isValidTrustedAuthId,
+} from '../lib/indiaGeoData';
+import { useClinicStore } from '../store/useClinicStore';
 import CodeSlots from './CodeSlots';
 import JellyRadio from './JellyRadio';
 
@@ -56,11 +69,14 @@ const LOCAL_USERS_KEY = 'pulsecare_registered_users_v1';
 export function MultiProviderAuthModal({
   isOpen,
   initialMode = 'login', // 'login' | 'signup'
+  initialRole = 'doctor', // 'doctor' | 'patient' | 'hospital'
   onClose,
   onAuthSuccess,
 }) {
+  const { registerHospitalRecord } = useClinicStore();
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup'
   const [prevInitialMode, setPrevInitialMode] = useState(initialMode);
+  const [prevInitialRole, setPrevInitialRole] = useState(initialRole);
   
   // Signup Wizard Step: 1: Details -> 2: Occupation -> 3: Verification
   const [signupStep, setSignupStep] = useState(1);
@@ -74,8 +90,8 @@ export function MultiProviderAuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
 
-  // Occupation / Role: 'doctor' | 'patient'
-  const [role, setRole] = useState('doctor');
+  // Occupation / Role: 'doctor' | 'patient' | 'hospital'
+  const [role, setRole] = useState(initialRole || 'doctor');
 
   // Doctor-specific profile fields
   const [specialization, setSpecialization] = useState('Cardiology & Preventive Medicine');
@@ -86,6 +102,19 @@ export function MultiProviderAuthModal({
   const [age, setAge] = useState('32');
   const [gender, setGender] = useState('Male');
   const [medicalHistory, setMedicalHistory] = useState('None reported');
+
+  // Hospital-specific profile fields (India Region Only)
+  const [hospitalName, setHospitalName] = useState('');
+  const [addressName, setAddressName] = useState('');
+  const [hospitalCity, setHospitalCity] = useState('');
+  const [hospitalState, setHospitalState] = useState('Delhi');
+  const [hospitalPinCode, setHospitalPinCode] = useState('');
+  const [trustedAuthType, setTrustedAuthType] = useState(TRUSTED_AUTHORIZATION_TYPES[0].id);
+  const [trustedAuthId, setTrustedAuthId] = useState('');
+  const [authorizedSignatory, setAuthorizedSignatory] = useState('');
+  const [signatoryDesignation, setSignatoryDesignation] = useState('Medical Superintendent');
+  const [emergencyHelpline, setEmergencyHelpline] = useState('');
+  const [hospitalDetailsVerified, setHospitalDetailsVerified] = useState(false);
 
   // Phone Region & SMS Verification states
   const [selectedCountry, setSelectedCountry] = useState(COUNTRY_REGIONS[0]); // Default India +91
@@ -115,9 +144,17 @@ export function MultiProviderAuthModal({
       c.code.toLowerCase().includes(countrySearch.toLowerCase())
   );
 
-  if (initialMode !== prevInitialMode) {
+  if (initialMode !== prevInitialMode || initialRole !== prevInitialRole) {
     setPrevInitialMode(initialMode);
+    setPrevInitialRole(initialRole);
     setMode(initialMode);
+    if (initialRole) {
+      setRole(initialRole);
+      if (initialRole === 'hospital') {
+        setSelectedCountry(COUNTRY_REGIONS[0]);
+        setIsCountryDropdownOpen(false);
+      }
+    }
     setSignupStep(1);
     setErrorMsg('');
     setSuccessMsg('');
@@ -164,7 +201,15 @@ export function MultiProviderAuthModal({
 
     if (contactMethod === 'phone') {
       const cleanDigits = phone.replace(/[^0-9]/g, '');
-      if (!cleanDigits || cleanDigits.length < 5) {
+      if (role === 'hospital') {
+        if (selectedCountry.code !== 'IN' || selectedCountry.dialCode !== '+91') {
+          setSelectedCountry(COUNTRY_REGIONS[0]);
+        }
+        if (!isValidIndianMobile(cleanDigits)) {
+          setErrorMsg('Hospital registration is India-only: please enter a valid 10-digit Indian mobile number (+91).');
+          return;
+        }
+      } else if (!cleanDigits || cleanDigits.length < 5) {
         setErrorMsg(`Please enter a valid mobile number for ${selectedCountry.name} (${selectedCountry.dialCode})`);
         return;
       }
@@ -178,6 +223,10 @@ export function MultiProviderAuthModal({
     if (!password || password.length < 6) {
       setErrorMsg('Password must be at least 6 characters.');
       return;
+    }
+
+    if (role === 'hospital' && !authorizedSignatory.trim()) {
+      setAuthorizedSignatory(fullName.trim());
     }
 
     setSignupStep(2); // Proceed to Occupation step
@@ -197,6 +246,44 @@ export function MultiProviderAuthModal({
         setErrorMsg('Please enter your hospital or clinic name.');
         return;
       }
+    } else if (role === 'hospital') {
+      // Enforce India Region Only (+91)
+      if (selectedCountry.code !== 'IN') {
+        setSelectedCountry(COUNTRY_REGIONS[0]);
+      }
+      if (contactMethod === 'phone' && !isValidIndianMobile(phone)) {
+        setErrorMsg('Hospital accounts require a valid 10-digit Indian (+91) mobile number. Please go back and update Step 1.');
+        return;
+      }
+      if (hospitalName.trim().length < 3) {
+        setErrorMsg('Please enter your official Hospital Name (at least 3 characters).');
+        return;
+      }
+      if (addressName.trim().length < 5) {
+        setErrorMsg('Please enter the complete Hospital Address Name (street, area, landmark).');
+        return;
+      }
+      if (hospitalCity.trim().length < 2) {
+        setErrorMsg('Please enter the City / District in India.');
+        return;
+      }
+      if (!isValidIndianState(hospitalState)) {
+        setErrorMsg('Hospital must be located in a valid Indian State or Union Territory.');
+        return;
+      }
+      if (!isValidIndianPin(hospitalPinCode)) {
+        setErrorMsg('Please enter a valid 6-digit Indian PIN code (e.g., 110076).');
+        return;
+      }
+      if (!isValidTrustedAuthId(trustedAuthId)) {
+        setErrorMsg('Please enter a valid Trusted Authorization / License ID (6–40 alphanumeric characters).');
+        return;
+      }
+      if ((authorizedSignatory || fullName).trim().length < 2) {
+        setErrorMsg('Please enter the Authorized Signatory name for this hospital.');
+        return;
+      }
+      setHospitalDetailsVerified(false);
     } else {
       const parsedAge = parseInt(age);
       if (isNaN(parsedAge) || parsedAge < 1 || parsedAge > 125) {
@@ -266,6 +353,11 @@ export function MultiProviderAuthModal({
     const cleanDigits = phone.replace(/[^0-9]/g, '');
     const enteredOtp = otpCode.trim();
 
+    if (role === 'hospital' && !hospitalDetailsVerified) {
+      setErrorMsg('Please verify and confirm the hospital address, Indian state, and trusted authorization details.');
+      return;
+    }
+
     if (contactMethod === 'phone') {
       if (!enteredOtp || enteredOtp.length < 6) {
         setSignupOtpStatus('error');
@@ -319,11 +411,31 @@ export function MultiProviderAuthModal({
       }
 
       // 2. Persist in Database (Python SQLite Backend `pulsecare.db`) & Issue JWT
+      const effectiveDialCode = role === 'hospital' ? '+91' : selectedCountry.dialCode;
+      const hospitalProfilePayload =
+        role === 'hospital'
+          ? {
+              hospital_name: hospitalName.trim(),
+              address_name: addressName.trim(),
+              city: hospitalCity.trim(),
+              state: hospitalState,
+              pin_code: hospitalPinCode.trim(),
+              country: 'India',
+              trusted_auth_type: trustedAuthType,
+              trusted_auth_id: trustedAuthId.trim().toUpperCase(),
+              authorized_signatory: (authorizedSignatory || fullName).trim(),
+              signatory_designation: signatoryDesignation.trim() || 'Medical Superintendent',
+              emergency_helpline:
+                emergencyHelpline.trim() || (cleanDigits ? `+91 ${cleanDigits.slice(-10)}` : '+91 108'),
+              details_verified: true,
+            }
+          : null;
+
       const registrationPayload = {
         full_name: fullName.trim(),
         email: contactMethod === 'email' ? email.trim().toLowerCase() : (email.trim() ? email.trim().toLowerCase() : null),
         phone: contactMethod === 'phone' ? cleanDigits : (phone.trim() ? cleanDigits : null),
-        dial_code: selectedCountry.dialCode,
+        dial_code: effectiveDialCode,
         password: password,
         role: role,
         doctor_profile:
@@ -342,6 +454,7 @@ export function MultiProviderAuthModal({
                 medical_history: medicalHistory.trim(),
               }
             : null,
+        hospital_profile: hospitalProfilePayload,
       };
 
       let registeredUser = null;
@@ -388,7 +501,34 @@ export function MultiProviderAuthModal({
                 medicalHistory: registrationPayload.patient_profile.medical_history,
               }
             : null,
+          hospitalProfile: registrationPayload.hospital_profile
+            ? {
+                hospitalName: registrationPayload.hospital_profile.hospital_name,
+                addressName: registrationPayload.hospital_profile.address_name,
+                city: registrationPayload.hospital_profile.city,
+                state: registrationPayload.hospital_profile.state,
+                pinCode: registrationPayload.hospital_profile.pin_code,
+                country: 'India',
+                trustedAuthType: registrationPayload.hospital_profile.trusted_auth_type,
+                trustedAuthId: registrationPayload.hospital_profile.trusted_auth_id,
+                authorizedSignatory: registrationPayload.hospital_profile.authorized_signatory,
+                signatoryDesignation: registrationPayload.hospital_profile.signatory_designation,
+                emergencyHelpline: registrationPayload.hospital_profile.emergency_helpline,
+                detailsVerified: true,
+                verificationStatus: 'verified',
+              }
+            : null,
         };
+      }
+
+      if (role === 'hospital' && registeredUser?.hospitalProfile) {
+        const coords = getIndianStateCoords(registeredUser.hospitalProfile.state);
+        registerHospitalRecord({
+          id: registeredUser.id,
+          ...registeredUser.hospitalProfile,
+          lat: coords.lat,
+          lng: coords.lng,
+        });
       }
 
       // 3. Sync to Supabase if configured
@@ -480,6 +620,7 @@ export function MultiProviderAuthModal({
 
     try {
       let loginRes = null;
+      let networkOffline = false;
       try {
         loginRes = await fetch(`${ML_API_BASE}/api/v1/auth/login`, {
           method: 'POST',
@@ -492,7 +633,141 @@ export function MultiProviderAuthModal({
           }),
         });
       } catch {
-        throw new Error('Authentication backend is offline. Start the FastAPI server or use Quick Demo on the landing page.');
+        networkOffline = true;
+      }
+
+      if (networkOffline) {
+        const lowerIdent = ident.toLowerCase();
+        const demoAccounts = [
+          {
+            match: ['dr.sarah.lin@pulsecare.health', '9876543210'],
+            password: 'Doctor@123',
+            user: {
+              id: 'doc-1',
+              fullName: 'Dr. Sarah Lin, MD',
+              email: 'dr.sarah.lin@pulsecare.health',
+              phone: '+91 9876543210',
+              dialCode: '+91',
+              role: 'doctor',
+              doctorProfile: {
+                specialization: 'Cardiology & Preventive Medicine',
+                clinicName: 'PulseCare Metro Health Center',
+                yearsExperience: 8,
+              },
+            },
+          },
+          {
+            match: ['alex.wright@example.com', '9876543211'],
+            password: 'Patient@123',
+            user: {
+              id: 'pat-1',
+              fullName: 'Alexander Wright',
+              email: 'alex.wright@example.com',
+              phone: '+91 9876543211',
+              dialCode: '+91',
+              role: 'patient',
+              patientProfile: {
+                age: 38,
+                gender: 'Male',
+                medicalHistory: 'Mild essential hypertension; penicillin allergy.',
+              },
+            },
+          },
+          {
+            match: ['admin@apollo-indraprastha.in', '9876543212'],
+            password: 'Hospital@123',
+            user: {
+              id: 'hosp-1',
+              fullName: 'Dr. Arvind Mehta (Medical Superintendent)',
+              email: 'admin@apollo-indraprastha.in',
+              phone: '+91 9876543212',
+              dialCode: '+91',
+              role: 'hospital',
+              hospitalProfile: {
+                hospitalName: 'Indraprastha PulseCare Multi-Specialty Hospital',
+                addressName: 'Sarita Vihar, Delhi-Mathura Road, Block A',
+                city: 'New Delhi',
+                state: 'Delhi',
+                pinCode: '110076',
+                country: 'India',
+                trustedAuthType: 'NABH',
+                trustedAuthId: 'NABH-H-2024-1194',
+                authorizedSignatory: 'Dr. Arvind Mehta',
+                signatoryDesignation: 'Medical Superintendent',
+                emergencyHelpline: '+91 11 2692 5858',
+                detailsVerified: true,
+                verificationStatus: 'verified',
+              },
+            },
+          },
+          {
+            match: ['admin@sahyadri-pulsecare.in', '9876543213'],
+            password: 'Hospital@123',
+            user: {
+              id: 'hosp-2',
+              fullName: 'Dr. Sneha Kulkarni (Chief Medical Director)',
+              email: 'admin@sahyadri-pulsecare.in',
+              phone: '+91 9876543213',
+              dialCode: '+91',
+              role: 'hospital',
+              hospitalProfile: {
+                hospitalName: 'Sahyadri PulseCare Medical Center',
+                addressName: 'Plot 30-C, Karve Road, Deccan Gymkhana',
+                city: 'Pune',
+                state: 'Maharashtra',
+                pinCode: '411004',
+                country: 'India',
+                trustedAuthType: 'STATE_DMHO',
+                trustedAuthId: 'MH-DMHO-HOSP-89214',
+                authorizedSignatory: 'Dr. Sneha Kulkarni',
+                signatoryDesignation: 'Chief Medical Director',
+                emergencyHelpline: '+91 20 6721 5000',
+                detailsVerified: true,
+                verificationStatus: 'verified',
+              },
+            },
+          },
+          {
+            match: ['admin@bengaluru-pulsecare.in', '9876543214'],
+            password: 'Hospital@123',
+            user: {
+              id: 'hosp-3',
+              fullName: 'Dr. Karthik Gowda (Hospital Administrator)',
+              email: 'admin@bengaluru-pulsecare.in',
+              phone: '+91 9876543214',
+              dialCode: '+91',
+              role: 'hospital',
+              hospitalProfile: {
+                hospitalName: 'Bengaluru Cardiac & Trauma Institute',
+                addressName: '154/9, Bannerghatta Road, Opposite IIM-B',
+                city: 'Bengaluru',
+                state: 'Karnataka',
+                pinCode: '560076',
+                country: 'India',
+                trustedAuthType: 'ABDM_HFR',
+                trustedAuthId: 'IN291000482190',
+                authorizedSignatory: 'Dr. Karthik Gowda',
+                signatoryDesignation: 'Hospital Administrator',
+                emergencyHelpline: '+91 80 4910 8888',
+                detailsVerified: true,
+                verificationStatus: 'verified',
+              },
+            },
+          },
+        ];
+
+        const matchedDemo = demoAccounts.find(
+          (acc) => acc.match.includes(lowerIdent) && !loginWithOtp && loginPassword === acc.password
+        );
+        if (matchedDemo) {
+          setIsLoading(false);
+          setSuccessMsg(`Welcome back, ${matchedDemo.user.fullName} (Local Demo Session)!`);
+          setTimeout(() => {
+            saveSessionAndDispatch(matchedDemo.user, null);
+          }, 450);
+          return;
+        }
+        throw new Error('Authentication backend is offline. Start the FastAPI server or use a 1-Click Demo Login below.');
       }
 
       const loginData = await loginRes.json();
@@ -563,15 +838,27 @@ export function MultiProviderAuthModal({
         {/* Modal Header */}
         <div className="text-center space-y-2 mb-6">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#FFFFFF] text-[#0B0B0C] mb-1">
-            {role === 'doctor' ? <Stethoscope className="w-6 h-6" /> : <HeartPulse className="w-6 h-6" />}
+            {role === 'hospital' ? (
+              <Building2 className="w-6 h-6" />
+            ) : role === 'doctor' ? (
+              <Stethoscope className="w-6 h-6" />
+            ) : (
+              <HeartPulse className="w-6 h-6" />
+            )}
           </div>
           <h2 className="text-2xl font-serif-display font-bold tracking-tight text-[#FFFFFF]">
-            {mode === 'signup' ? 'Create Healthcare Account' : 'Sign In to PulseCare'}
+            {mode === 'signup'
+              ? role === 'hospital'
+                ? 'Register Hospital (India Only)'
+                : 'Create Healthcare Account'
+              : 'Sign In to PulseCare'}
           </h2>
           <p className="text-xs text-zinc-400">
             {mode === 'signup'
-              ? 'Multi-step onboarding: Fill details, select occupation, and verify.'
-              : 'Sign in to access your appointments, medical records, and AI diagnostics.'}
+              ? role === 'hospital'
+                ? 'India-region verified hospital onboarding: address, trusted authorization & OTP auth.'
+                : 'Multi-step onboarding: Fill details, select occupation, and verify.'
+              : 'Sign in to access your portal, clinical workflows, and AI diagnostics.'}
           </p>
         </div>
 
@@ -653,12 +940,41 @@ export function MultiProviderAuthModal({
               </div>
             </div>
 
-            {/* --- STEP 1: PERSONAL DETAILS --- */}
+            {/* --- STEP 1: PERSONAL / SIGNATORY DETAILS --- */}
             {signupStep === 1 && (
               <form onSubmit={handleStep1Next} className="space-y-4 animate-fade-rise">
                 <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                    Account Type
+                  </label>
+                  <JellyRadio
+                    items={[
+                      { value: 'doctor', label: 'Doctor', icon: <Stethoscope className="w-3.5 h-3.5" /> },
+                      { value: 'patient', label: 'Patient', icon: <HeartPulse className="w-3.5 h-3.5" /> },
+                      { value: 'hospital', label: 'Hospital (India)', icon: <Building2 className="w-3.5 h-3.5" /> },
+                    ]}
+                    value={role}
+                    onChange={(val) => {
+                      setRole(val);
+                      setErrorMsg('');
+                      if (val === 'hospital') {
+                        setSelectedCountry(COUNTRY_REGIONS[0]);
+                        setIsCountryDropdownOpen(false);
+                      }
+                    }}
+                    chipColor="#18181B"
+                    activeColor="#FFFFFF"
+                    textColor="#A1A1AA"
+                    activeTextColor="#0B0B0C"
+                    size="sm"
+                    radius={14}
+                    ariaLabel="Account registration role"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs font-medium text-zinc-300 mb-1">
-                    Full Legal Name
+                    {role === 'hospital' ? 'Authorized Signatory / Nodal Officer Name' : 'Full Legal Name'}
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
@@ -667,7 +983,11 @@ export function MultiProviderAuthModal({
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Dr. Rajesh Sharma or Priya Patel"
+                      placeholder={
+                        role === 'hospital'
+                          ? 'e.g. Dr. Arvind Mehta (Medical Superintendent)'
+                          : 'e.g. Dr. Rajesh Sharma or Priya Patel'
+                      }
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                     />
                   </div>
@@ -700,19 +1020,31 @@ export function MultiProviderAuthModal({
                 {/* Phone Input with Country Selector */}
                 {contactMethod === 'phone' ? (
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
-                      Mobile Phone Number
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-medium text-zinc-300">
+                        Mobile Phone Number
+                      </label>
+                      {role === 'hospital' && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-[#FFFFFF] border border-white/20">
+                          🇮🇳 India Region Only (+91)
+                        </span>
+                      )}
+                    </div>
                     <div className="flex gap-2">
                       <div className="relative">
                         <button
                           type="button"
-                          onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
-                          className="h-full px-3 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 hover:border-white/40 text-[#FFFFFF] text-xs flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer"
+                          disabled={role === 'hospital'}
+                          onClick={() => {
+                            if (role !== 'hospital') setIsCountryDropdownOpen(!isCountryDropdownOpen);
+                          }}
+                          className={`h-full px-3 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs flex items-center gap-1.5 transition whitespace-nowrap ${
+                            role === 'hospital' ? 'opacity-90 cursor-not-allowed' : 'hover:border-white/40 cursor-pointer'
+                          }`}
                         >
                           <span className="text-base leading-none">{selectedCountry.flag}</span>
                           <span className="font-mono font-medium">{selectedCountry.dialCode}</span>
-                          <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                          {role !== 'hospital' && <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
                         </button>
 
                         {isCountryDropdownOpen && (
@@ -806,7 +1138,7 @@ export function MultiProviderAuthModal({
                   type="submit"
                   className="w-full py-3 rounded-full text-xs font-semibold bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] flex items-center justify-center gap-2 mt-4 cursor-pointer transition"
                 >
-                  <span>Next: Choose Occupation</span>
+                  <span>{role === 'hospital' ? 'Next: Hospital & India Details' : 'Next: Choose Occupation'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
@@ -817,29 +1149,29 @@ export function MultiProviderAuthModal({
               <form onSubmit={handleStep2Next} className="space-y-4 animate-fade-rise">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300 mb-2">
-                    Select Your Occupation
+                    Select Registration Role
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {/* Doctor Card */}
                     <div
                       onClick={() => setRole('doctor')}
-                      className={`p-4 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
+                      className={`p-3.5 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
                         role === 'doctor'
                           ? 'bg-white/10 border-[#FFFFFF] shadow-lg shadow-white/5'
                           : 'bg-[#0B0B0C] border-white/10 hover:border-white/25'
                       }`}
                     >
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${
                         role === 'doctor'
                           ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
                           : 'bg-white/10 text-[#FFFFFF] border-white/15'
                       }`}>
-                        <Stethoscope className="w-5 h-5" />
+                        <Stethoscope className="w-4 h-4" />
                       </div>
                       <div>
-                        <div className="font-bold text-[#FFFFFF] text-sm">Doctor / Specialist</div>
-                        <p className="text-[11px] text-zinc-400 leading-snug mt-0.5">
-                          Clinical diagnostics, prescription telemetry & encounters.
+                        <div className="font-bold text-[#FFFFFF] text-xs">Doctor / Specialist</div>
+                        <p className="text-[10px] text-zinc-400 leading-snug mt-0.5">
+                          Clinical diagnostics & encounters.
                         </p>
                       </div>
                       {role === 'doctor' && (
@@ -852,26 +1184,67 @@ export function MultiProviderAuthModal({
                     {/* Patient Card */}
                     <div
                       onClick={() => setRole('patient')}
-                      className={`p-4 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
+                      className={`p-3.5 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
                         role === 'patient'
                           ? 'bg-white/10 border-[#FFFFFF] shadow-lg shadow-white/5'
                           : 'bg-[#0B0B0C] border-white/10 hover:border-white/25'
                       }`}
                     >
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${
                         role === 'patient'
                           ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
                           : 'bg-white/10 text-[#FFFFFF] border-white/15'
                       }`}>
-                        <HeartPulse className="w-5 h-5" />
+                        <HeartPulse className="w-4 h-4" />
                       </div>
                       <div>
-                        <div className="font-bold text-[#FFFFFF] text-sm">Patient / Seeker</div>
-                        <p className="text-[11px] text-zinc-400 leading-snug mt-0.5">
-                          Personal health records, AI triage & doctor bookings.
+                        <div className="font-bold text-[#FFFFFF] text-xs">Patient / Seeker</div>
+                        <p className="text-[10px] text-zinc-400 leading-snug mt-0.5">
+                          Records, AI triage & bookings.
                         </p>
                       </div>
                       {role === 'patient' && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#FFFFFF] font-semibold">
+                          <CheckCircle2 className="w-3 h-3" /> Selected
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Hospital Card (India Only) */}
+                    <div
+                      onClick={() => {
+                        setRole('hospital');
+                        setSelectedCountry(COUNTRY_REGIONS[0]);
+                        setIsCountryDropdownOpen(false);
+                        if (!authorizedSignatory.trim() && fullName.trim()) {
+                          setAuthorizedSignatory(fullName.trim());
+                        }
+                      }}
+                      className={`p-3.5 rounded-2xl border transition cursor-pointer text-left space-y-2 ${
+                        role === 'hospital'
+                          ? 'bg-white/10 border-[#FFFFFF] shadow-lg shadow-white/5'
+                          : 'bg-[#0B0B0C] border-white/10 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${
+                          role === 'hospital'
+                            ? 'bg-[#FFFFFF] text-[#0B0B0C] border-[#FFFFFF]'
+                            : 'bg-white/10 text-[#FFFFFF] border-white/15'
+                        }`}>
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/15">
+                          🇮🇳 IN Only
+                        </span>
+                      </div>
+                      <div>
+                        <div className="font-bold text-[#FFFFFF] text-xs">Hospital Facility</div>
+                        <p className="text-[10px] text-zinc-400 leading-snug mt-0.5">
+                          Staff, ER, ambulance & pharmacy.
+                        </p>
+                      </div>
+                      {role === 'hospital' && (
                         <span className="inline-flex items-center gap-1 text-[10px] text-[#FFFFFF] font-semibold">
                           <CheckCircle2 className="w-3 h-3" /> Selected
                         </span>
@@ -921,6 +1294,158 @@ export function MultiProviderAuthModal({
                         placeholder="e.g. PulseCare Metro Hospital"
                         className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
                       />
+                    </div>
+                  </div>
+                ) : role === 'hospital' ? (
+                  <div className="p-3.5 rounded-2xl bg-[#0B0B0C] border border-white/15 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#FFFFFF] uppercase tracking-wider flex items-center gap-1.5">
+                        <Building2 className="w-3.5 h-3.5" /> Hospital Registration (India Only)
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-[#FFFFFF] border border-white/20">
+                        🇮🇳 All 28 States & 8 UTs
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-zinc-400 mb-0.5">Hospital Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={hospitalName}
+                        onChange={(e) => setHospitalName(e.target.value)}
+                        placeholder="e.g. Sahyadri Multi-Specialty Hospital"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-zinc-400 mb-0.5">Address Name (Street / Sector / Locality) *</label>
+                      <input
+                        type="text"
+                        required
+                        value={addressName}
+                        onChange={(e) => setAddressName(e.target.value)}
+                        placeholder="e.g. Plot 30-C, Karve Road, Deccan Gymkhana"
+                        className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">City / District *</label>
+                        <input
+                          type="text"
+                          required
+                          value={hospitalCity}
+                          onChange={(e) => setHospitalCity(e.target.value)}
+                          placeholder="e.g. Pune"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">State / Union Territory (India) *</label>
+                        <select
+                          required
+                          value={hospitalState}
+                          onChange={(e) => setHospitalState(e.target.value)}
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                        >
+                          <optgroup label="States of India (28)">
+                            {INDIAN_STATES_AND_UTS.filter((s) => s.type === 'State').map((s) => (
+                              <option key={s.code} value={s.name}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Union Territories (8)">
+                            {INDIAN_STATES_AND_UTS.filter((s) => s.type === 'Union Territory').map((s) => (
+                              <option key={s.code} value={s.name}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Indian PIN Code *</label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={6}
+                          value={hospitalPinCode}
+                          onChange={(e) => setHospitalPinCode(e.target.value.replace(/[^0-9]/g, ''))}
+                          placeholder="e.g. 411004"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF] font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Trusted Authorization Authority *</label>
+                        <select
+                          value={trustedAuthType}
+                          onChange={(e) => setTrustedAuthType(e.target.value)}
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                        >
+                          {TRUSTED_AUTHORIZATION_TYPES.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Trusted Authorization / License ID *</label>
+                        <input
+                          type="text"
+                          required
+                          value={trustedAuthId}
+                          onChange={(e) => setTrustedAuthId(e.target.value)}
+                          placeholder={
+                            TRUSTED_AUTHORIZATION_TYPES.find((t) => t.id === trustedAuthType)?.placeholder ||
+                            'e.g. NABH-H-2024-1194'
+                          }
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF] font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Authorized Signatory *</label>
+                        <input
+                          type="text"
+                          required
+                          value={authorizedSignatory}
+                          onChange={(e) => setAuthorizedSignatory(e.target.value)}
+                          placeholder="e.g. Dr. Arvind Mehta"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">Designation</label>
+                        <input
+                          type="text"
+                          value={signatoryDesignation}
+                          onChange={(e) => setSignatoryDesignation(e.target.value)}
+                          placeholder="Medical Superintendent"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-zinc-400 mb-0.5">24x7 ER Helpline</label>
+                        <input
+                          type="text"
+                          value={emergencyHelpline}
+                          onChange={(e) => setEmergencyHelpline(e.target.value)}
+                          placeholder="+91 11 2692 5858"
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#141416] border border-white/10 text-xs text-[#FFFFFF] font-mono"
+                        />
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -1079,6 +1604,58 @@ export function MultiProviderAuthModal({
                     <p className="text-xs text-zinc-300">
                       Your email <strong className="text-[#FFFFFF]">{email}</strong> will be registered as your permanent healthcare credentials.
                     </p>
+                  </div>
+                )}
+
+                {role === 'hospital' && (
+                  <div className="p-4 rounded-2xl bg-[#0B0B0C] border border-white/25 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#FFFFFF] flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4" />
+                        Verify Hospital Details & Trusted Authorization
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-[#FFFFFF] border border-white/20">
+                        🇮🇳 INDIA REGION
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-[#141416] p-3 rounded-xl border border-white/10">
+                      <div>
+                        <span className="text-zinc-400 block text-[10px]">Hospital Name</span>
+                        <span className="font-semibold text-[#FFFFFF]">{hospitalName}</span>
+                      </div>
+                      <div>
+                        <span className="text-zinc-400 block text-[10px]">Trusted Authorization</span>
+                        <span className="font-mono font-semibold text-[#FFFFFF]">
+                          {trustedAuthType} • {trustedAuthId.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <span className="text-zinc-400 block text-[10px]">Address & Indian State</span>
+                        <span className="text-zinc-200 flex items-center gap-1">
+                          <MapPin className="w-3 h-3 shrink-0 text-zinc-400" />
+                          {addressName}, {hospitalCity}, {hospitalState} - {hospitalPinCode}, India
+                        </span>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <span className="text-zinc-400 block text-[10px]">Authorized Signatory</span>
+                        <span className="text-zinc-200">
+                          {authorizedSignatory || fullName} ({signatoryDesignation})
+                        </span>
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={hospitalDetailsVerified}
+                        onChange={(e) => setHospitalDetailsVerified(e.target.checked)}
+                        className="mt-0.5 rounded border-white/20 bg-[#0B0B0C] accent-white cursor-pointer"
+                      />
+                      <span className="text-[11px] text-zinc-200 leading-snug">
+                        I verify that the hospital name, address name, Indian state/PIN code, and trusted authorization credentials are authentic and authorized for registration in India.
+                      </span>
+                    </label>
                   </div>
                 )}
 
@@ -1262,7 +1839,7 @@ export function MultiProviderAuthModal({
             {/* Quick Demo Logins Bar for Convenience */}
             <div className="border-t border-white/10 pt-3 text-center space-y-2">
               <span className="text-[11px] text-zinc-400">Quick 1-Click Demo Logins:</span>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1270,7 +1847,7 @@ export function MultiProviderAuthModal({
                     setLoginPassword('Doctor@123');
                     setLoginWithOtp(false);
                   }}
-                  className="flex-1 py-1.5 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
                 >
                   🩺 Demo Doctor Lin
                 </button>
@@ -1281,9 +1858,44 @@ export function MultiProviderAuthModal({
                     setLoginPassword('Patient@123');
                     setLoginWithOtp(false);
                   }}
-                  className="flex-1 py-1.5 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
                 >
                   🧑‍⚕️ Demo Patient Wright
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginIdentifier('admin@apollo-indraprastha.in');
+                    setLoginPassword('Hospital@123');
+                    setLoginWithOtp(false);
+                  }}
+                  className="py-1.5 px-2 rounded-lg bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-[11px] hover:bg-white/10 transition cursor-pointer"
+                >
+                  🏥 Demo Delhi Hospital
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginIdentifier('admin@sahyadri-pulsecare.in');
+                    setLoginPassword('Hospital@123');
+                    setLoginWithOtp(false);
+                  }}
+                  className="py-1.5 px-2 rounded-lg bg-[#0B0B0C] border border-white/15 text-zinc-200 text-[11px] hover:bg-white/10 transition cursor-pointer"
+                >
+                  🏥 Demo Pune Hospital (MH)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginIdentifier('admin@bengaluru-pulsecare.in');
+                    setLoginPassword('Hospital@123');
+                    setLoginWithOtp(false);
+                  }}
+                  className="py-1.5 px-2 rounded-lg bg-[#0B0B0C] border border-white/15 text-zinc-200 text-[11px] hover:bg-white/10 transition cursor-pointer"
+                >
+                  🏥 Demo Bengaluru Hospital (KA)
                 </button>
               </div>
 

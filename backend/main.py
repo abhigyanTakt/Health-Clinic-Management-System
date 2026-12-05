@@ -13,7 +13,15 @@ from backend.services.noshow_service import predict_noshow_risk
 from backend.services.risk_service import assess_disease_risk
 from backend.services.sms_service import get_sms_service_status, send_phone_otp, verify_phone_otp
 from backend.services.triage_service import classify_patient_triage
-from backend.services.user_db import authenticate_user, get_user_by_id, list_all_users, register_user
+from backend.services.user_db import (
+    authenticate_user,
+    get_hospital_operations_state,
+    get_user_by_id,
+    list_all_users,
+    list_registered_hospitals,
+    register_user,
+    save_hospital_operations_state,
+)
 
 app = FastAPI(
     title="PulseCare Clinical Machine Learning API",
@@ -84,9 +92,14 @@ class RegisterUserRequest(BaseModel):
     phone: Optional[str] = Field(default=None, description="Mobile phone number")
     dial_code: Optional[str] = Field(default="+91", description="Country dial code")
     password: str = Field(..., min_length=6, description="Account password (minimum 6 characters)")
-    role: str = Field(..., description="'doctor' or 'patient'")
+    role: str = Field(..., description="'doctor', 'patient', or 'hospital'")
     doctor_profile: Optional[Dict[str, Any]] = Field(default=None, description="Doctor-specific attributes")
     patient_profile: Optional[Dict[str, Any]] = Field(default=None, description="Patient-specific health attributes")
+    hospital_profile: Optional[Dict[str, Any]] = Field(default=None, description="India-only hospital registration and trusted authorization attributes")
+
+
+class HospitalOperationsPayload(BaseModel):
+    operations: Dict[str, Any] = Field(..., description="Hospital operational modules state")
 
 
 class LoginRequest(BaseModel):
@@ -329,5 +342,35 @@ def fetch_user_profile(user_id: str, current_user: Dict[str, Any] = Depends(get_
 
 
 @app.get("/api/v1/auth/users")
-def get_all_users(current_user: Dict[str, Any] = Depends(require_roles("doctor", "admin"))):
+def get_all_users(current_user: Dict[str, Any] = Depends(require_roles("doctor", "admin", "hospital"))):
     return {"users": list_all_users()}
+
+
+# --- Verified Indian Hospitals Registry & Protected Hospital Operations Routes ---
+@app.get("/api/v1/hospitals/registered")
+def get_registered_hospitals():
+    return {"hospitals": list_registered_hospitals()}
+
+
+@app.get("/api/v1/hospital/operations")
+def fetch_hospital_operations(current_user: Dict[str, Any] = Depends(require_roles("hospital", "admin"))):
+    state = get_hospital_operations_state(current_user["id"])
+    return {
+        "hospital_id": current_user["id"],
+        "hospital_profile": current_user.get("hospitalProfile"),
+        "operations": state["operations"] if state else None,
+        "updated_at": state["updatedAt"] if state else None,
+    }
+
+
+@app.put("/api/v1/hospital/operations")
+def update_hospital_operations(
+    payload: HospitalOperationsPayload,
+    current_user: Dict[str, Any] = Depends(require_roles("hospital", "admin")),
+):
+    result = save_hospital_operations_state(current_user["id"], payload.operations)
+    return {
+        "success": True,
+        "hospital_id": current_user["id"],
+        **result,
+    }

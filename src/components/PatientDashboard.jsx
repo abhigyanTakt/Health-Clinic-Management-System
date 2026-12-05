@@ -20,6 +20,8 @@ import { HospitalLocatorMap } from './HospitalLocatorMap';
 import { MedicalReportsVault } from './MedicalReportsVault';
 import { BillingManager } from './BillingManager';
 import { formatINR } from '../lib/currency';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from '../lib/useTranslation';
 
 export function PatientDashboard({ user, onLogout }) {
   const {
@@ -30,6 +32,7 @@ export function PatientDashboard({ user, onLogout }) {
     bookAppointment,
     cancelAppointment,
   } = useClinicStore();
+  const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState('book'); // 'book' | 'appointments' | 'health-history' | 'ai-checker' | 'hospital-map' | 'billing'
   const [mapBodyPartFilter, setMapBodyPartFilter] = useState('all');
@@ -99,8 +102,9 @@ export function PatientDashboard({ user, onLogout }) {
     <div className="min-h-screen bg-[#0B0B0C] text-[#FFFFFF] flex flex-col font-backend">
       {/* Top Patient Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0B0B0C]/90 backdrop-blur-xl border-b border-white/10 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <div className="w-10 h-10 rounded-2xl bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center">
               <HeartPulse className="w-5 h-5" />
             </div>
@@ -110,11 +114,11 @@ export function PatientDashboard({ user, onLogout }) {
                   {user?.fullName || 'Valued Patient'}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#FFFFFF] border border-white/20 uppercase tracking-wider">
-                  Patient Portal
+                  {t.dashboards.patientPortal}
                 </span>
               </div>
               <p className="text-xs text-zinc-400 flex items-center gap-3 mt-0.5">
-                <span>{patientAge} yrs</span>
+                <span>{patientAge} {t.dashboards.yrs}</span>
                 <span>•</span>
                 <span>{patientGender}</span>
                 <span>•</span>
@@ -134,7 +138,7 @@ export function PatientDashboard({ user, onLogout }) {
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
-              <span>AI Tools</span>
+              <span>{t.dashboards.aiTools}</span>
             </button>
 
             {/* Logout Button (Requested feature) */}
@@ -144,7 +148,7 @@ export function PatientDashboard({ user, onLogout }) {
               title="Sign out and return to landing page"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Log Out</span>
+              <span>{t.app.logOut}</span>
             </button>
           </div>
         </div>

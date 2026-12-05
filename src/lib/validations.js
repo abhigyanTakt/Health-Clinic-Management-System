@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  isValidIndianPin,
+  isValidIndianState,
+  isValidTrustedAuthId,
+} from './indiaGeoData';
 
 export const appointmentSchema = z.object({
   patientId: z.string().min(1, 'Please select a patient'),
@@ -50,5 +55,29 @@ export const authSchema = z.object({
   email: z.string().email('Invalid email format'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   fullName: z.string().min(2, 'Full name is required').optional(),
-  role: z.enum(['admin', 'doctor', 'patient']).default('patient'),
+  role: z.enum(['admin', 'doctor', 'patient', 'hospital']).default('patient'),
+});
+
+export const hospitalRegistrationSchema = z.object({
+  hospitalName: z.string().min(3, 'Hospital name must be at least 3 characters'),
+  addressName: z.string().min(5, 'Full hospital address name is required'),
+  city: z.string().min(2, 'City or district name is required'),
+  state: z.string().refine(isValidIndianState, {
+    message: 'Hospital must be located within one of the 28 Indian States or 8 Union Territories',
+  }),
+  pinCode: z.string().refine(isValidIndianPin, {
+    message: 'Enter a valid 6-digit Indian PIN code',
+  }),
+  country: z.literal('India', {
+    errorMap: () => ({ message: 'Hospital registration is restricted to India region only' }),
+  }),
+  trustedAuthType: z.string().min(2, 'Select a trusted authorization authority'),
+  trustedAuthId: z.string().refine(isValidTrustedAuthId, {
+    message: 'Trusted authorization / license ID must be 6-40 alphanumeric characters',
+  }),
+  authorizedSignatory: z.string().min(2, 'Authorized signatory name is required'),
+  signatoryDesignation: z.string().min(2, 'Signatory designation is required'),
+  detailsVerified: z.literal(true, {
+    errorMap: () => ({ message: 'Please verify all hospital and authorization details before submitting' }),
+  }),
 });

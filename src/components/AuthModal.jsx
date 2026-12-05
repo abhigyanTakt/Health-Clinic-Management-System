@@ -48,6 +48,22 @@ export const AuthModal = ({ onAuthSuccess }) => {
         gender: 'Male',
         medicalHistory: 'Mild essential hypertension; penicillin allergy.',
       };
+    } else if (role === 'hospital') {
+      base.hospitalProfile = {
+        hospitalName: 'Indraprastha PulseCare Multi-Specialty Hospital',
+        addressName: 'Sarita Vihar, Delhi-Mathura Road, Block A',
+        city: 'New Delhi',
+        state: 'Delhi',
+        pinCode: '110076',
+        country: 'India',
+        trustedAuthType: 'NABH',
+        trustedAuthId: 'NABH-H-2024-1194',
+        authorizedSignatory: 'Dr. Arvind Mehta',
+        signatoryDesignation: 'Medical Superintendent',
+        emergencyHelpline: '+91 11 2692 5858',
+        detailsVerified: true,
+        verificationStatus: 'verified',
+      };
     }
 
     return base;
@@ -212,7 +228,7 @@ export const AuthModal = ({ onAuthSuccess }) => {
           <span className="text-[11px] font-bold text-[#FFFFFF] uppercase tracking-wider block mb-2 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> Quick Demo Role Logins:
           </span>
-          <div className="grid grid-cols-3 gap-1.5 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
             <button
               onClick={() =>
                 handleQuickDemoLogin(
@@ -248,6 +264,18 @@ export const AuthModal = ({ onAuthSuccess }) => {
               className="p-1.5 rounded-lg bg-[#18181B] hover:bg-[#FFFFFF] text-[#FFFFFF] hover:text-[#0B0B0C] font-semibold border border-white/15 transition text-center"
             >
               Patient
+            </button>
+            <button
+              onClick={() =>
+                handleQuickDemoLogin(
+                  'hospital',
+                  'Dr. Arvind Mehta (Medical Superintendent)',
+                  'admin@apollo-indraprastha.in'
+                )
+              }
+              className="p-1.5 rounded-lg bg-[#18181B] hover:bg-[#FFFFFF] text-[#FFFFFF] hover:text-[#0B0B0C] font-semibold border border-white/15 transition text-center"
+            >
+              Hospital (IN)
             </button>
           </div>
         </div>

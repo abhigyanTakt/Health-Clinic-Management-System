@@ -22,6 +22,8 @@ import { AIDiagnosticsHub } from './AIDiagnosticsHub';
 import { HospitalLocatorMap } from './HospitalLocatorMap';
 import { MedicalReportsVault } from './MedicalReportsVault';
 import { BillingManager } from './BillingManager';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from '../lib/useTranslation';
 
 export function DoctorDashboard({ user, onLogout }) {
   const {
@@ -31,6 +33,7 @@ export function DoctorDashboard({ user, onLogout }) {
     updateAppointmentStatus,
     addMedicalRecord,
   } = useClinicStore();
+  const { t } = useTranslation();
 
   const [activeDoctorTab, setActiveDoctorTab] = useState('appointments'); // 'appointments' | 'patients' | 'records' | 'ai-hub' | 'hospital-map'
   const [mapBodyPartFilter, setMapBodyPartFilter] = useState('all');
@@ -94,8 +97,9 @@ export function DoctorDashboard({ user, onLogout }) {
     <div className="min-h-screen bg-[#0B0B0C] text-[#FFFFFF] flex flex-col font-backend">
       {/* Top Doctor Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#0B0B0C]/90 backdrop-blur-xl border-b border-white/10 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <div className="w-10 h-10 rounded-2xl bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center">
               <Stethoscope className="w-5 h-5" />
             </div>
@@ -105,7 +109,7 @@ export function DoctorDashboard({ user, onLogout }) {
                   {user?.fullName?.startsWith('Dr.') ? user.fullName : `Dr. ${user.fullName}`}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#FFFFFF] border border-white/20 uppercase tracking-wider">
-                  Doctor Portal
+                  {t.dashboards.doctorPortal}
                 </span>
               </div>
               <p className="text-xs text-zinc-400 flex items-center gap-3 mt-0.5">
@@ -119,7 +123,7 @@ export function DoctorDashboard({ user, onLogout }) {
                   {doctorClinic}
                 </span>
                 <span>•</span>
-                <span>{doctorExp} Yrs Exp</span>
+                <span>{doctorExp} {t.dashboards.yrsExp}</span>
               </p>
             </div>
           </div>
@@ -135,7 +139,7 @@ export function DoctorDashboard({ user, onLogout }) {
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
-              <span>AI Diagnostic Engine</span>
+              <span>{t.dashboards.aiDiagnosticEngine}</span>
             </button>
 
             {/* Logout Button (Requested feature) */}
@@ -145,7 +149,7 @@ export function DoctorDashboard({ user, onLogout }) {
               title="Sign out and return to landing page"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Log Out</span>
+              <span>{t.app.logOut}</span>
             </button>
           </div>
         </div>

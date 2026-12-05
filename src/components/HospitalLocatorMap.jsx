@@ -26,6 +26,8 @@ import {
   Radio,
 } from 'lucide-react';
 import { BODY_PART_CATEGORIES, SPECIALTY_HOSPITALS } from '../lib/hospitalsData';
+import { getIndianStateCoords } from '../lib/indiaGeoData';
+import { useClinicStore } from '../store/useClinicStore';
 import {
   CITY_HUBS,
   fetchLiveNearbyHospitals,
@@ -74,6 +76,7 @@ export function HospitalLocatorMap({
   backLabel = 'Back to Dashboard',
   initialBodyPart = 'all',
 }) {
+  const { registeredHospitals } = useClinicStore();
   const [selectedBodyPart, setSelectedBodyPart] = useState(initialBodyPart);
   const [prevInitialBodyPart, setPrevInitialBodyPart] = useState(initialBodyPart);
   if (initialBodyPart !== prevInitialBodyPart) {
@@ -187,7 +190,38 @@ export function HospitalLocatorMap({
   };
 
   const combinedHospitals = useMemo(() => {
-    const merged = [...SPECIALTY_HOSPITALS];
+    const registeredMapped = (registeredHospitals || []).map((reg) => {
+      const coords =
+        reg.lat && reg.lng ? { lat: reg.lat, lng: reg.lng } : getIndianStateCoords(reg.state);
+      return {
+        id: reg.id,
+        name: reg.hospitalName,
+        type: 'Registered & Verified Indian Hospital',
+        bodyPart: 'surgery',
+        secondaryBodyParts: ['heart', 'brain', 'bones', 'kidney', 'lungs', 'liver', 'eye'],
+        bestForBadge: `Verified (${reg.trustedAuthType}: ${reg.trustedAuthId})`,
+        city: reg.city,
+        state: reg.state,
+        address: `${reg.addressName}, ${reg.city}, ${reg.state} ${reg.pinCode}, India`,
+        phone: reg.emergencyHelpline || '+91 108',
+        lat: coords.lat,
+        lng: coords.lng,
+        rating: 4.9,
+        reviewsCount: 120,
+        consultationFee: 1000,
+        emergency24x7: true,
+        timings: '24/7 Emergency, Ambulance & OPD',
+        facilities: [
+          '24x7 Emergency & Trauma',
+          'Ambulance Fleet',
+          'Nursing & ICU',
+          '24x7 Pharmacy',
+          `${reg.trustedAuthType} Authorized`,
+        ],
+      };
+    });
+
+    const merged = [...registeredMapped, ...SPECIALTY_HOSPITALS];
     const seen = new Set(merged.map((h) => h.name.toLowerCase()));
 
     for (const live of liveHospitals) {
@@ -198,7 +232,7 @@ export function HospitalLocatorMap({
       }
     }
     return merged;
-  }, [liveHospitals]);
+  }, [liveHospitals, registeredHospitals]);
 
   const filteredHospitals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

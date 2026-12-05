@@ -12,10 +12,13 @@ import {
   LogIn,
   BrainCircuit,
   MapPin,
+  Building2,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsCenter } from './NotificationsCenter';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from '../lib/useTranslation';
 
 export const Navbar = ({ authSession }) => {
   const {
@@ -26,27 +29,30 @@ export const Navbar = ({ authSession }) => {
     notifications,
     setIsAuthModalOpen,
   } = useClinicStore();
+  const { t } = useTranslation();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: Activity },
-    { id: 'ai', label: 'AI Intelligence (ML)', icon: BrainCircuit, highlight: true },
-    { id: 'appointments', label: 'Appointments', icon: Calendar },
-    { id: 'patients', label: 'Patients', icon: Users },
-    { id: 'doctors', label: 'Doctors', icon: UserCheck },
-    { id: 'hospitals', label: 'Hospital Map', icon: MapPin },
-    { id: 'records', label: 'Prescriptions & EHR', icon: FileText },
-    { id: 'billing', label: 'Billing', icon: CreditCard },
+    { id: 'overview', label: t.navbar.tabs.overview, icon: Activity },
+    { id: 'ai', label: t.navbar.tabs.ai, icon: BrainCircuit, highlight: true },
+    { id: 'appointments', label: t.navbar.tabs.appointments, icon: Calendar },
+    { id: 'patients', label: t.navbar.tabs.patients, icon: Users },
+    { id: 'doctors', label: t.navbar.tabs.doctors, icon: UserCheck },
+    { id: 'hospital-portal', label: t.navbar.tabs['hospital-portal'], icon: Building2 },
+    { id: 'hospitals', label: t.navbar.tabs.hospitals, icon: MapPin },
+    { id: 'records', label: t.navbar.tabs.records, icon: FileText },
+    { id: 'billing', label: t.navbar.tabs.billing, icon: CreditCard },
   ];
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#0B0B0C]/90 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo & Brand */}
+          {/* Top-Left LAN Selector + Logo & Brand */}
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFFFFF] shadow-lg shadow-white/10 text-[#0B0B0C] font-bold">
               <Activity className="w-5 h-5 text-[#0B0B0C] stroke-[2.5]" />
               <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#FFFFFF] border-2 border-[#0B0B0C] animate-pulse" />
@@ -54,13 +60,13 @@ export const Navbar = ({ authSession }) => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base tracking-tight text-[#FFFFFF]">
-                  PulseCare Health
+                  {t.navbar.brandName}
                 </span>
                 <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase rounded-full bg-white/10 text-[#FFFFFF] border border-white/20">
-                  Cloud Clinic
+                  {t.navbar.cloudClinic}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 font-medium">Integrated Clinical Ecosystem</p>
+              <p className="text-[11px] text-zinc-400 font-medium">{t.navbar.subtitle}</p>
             </div>
           </div>
 
@@ -69,7 +75,7 @@ export const Navbar = ({ authSession }) => {
             <Search className="w-4 h-4 absolute left-3 text-zinc-400" />
             <input
               type="text"
-              placeholder="Search patients, doctors, appointments..."
+              placeholder={t.navbar.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#141416] border border-white/10 text-xs rounded-full pl-9 pr-4 py-2 text-[#FFFFFF] placeholder-zinc-500 focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/30 transition-all"
@@ -88,7 +94,7 @@ export const Navbar = ({ authSession }) => {
               className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-[#141416] border-white/15 text-zinc-200"
             >
               <Database className="w-3.5 h-3.5 text-[#FFFFFF]" />
-              <span>{isSupabaseConfigured ? 'Supabase Live' : 'Demo Mode (Local)'}</span>
+              <span>{isSupabaseConfigured ? t.navbar.supabaseLive : t.navbar.demoMode}</span>
             </div>
 
             {/* Notification Bell */}
@@ -119,7 +125,7 @@ export const Navbar = ({ authSession }) => {
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] font-semibold text-xs transition shadow-md shadow-white/10 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sign In</span>
+                <span className="hidden sm:inline">{t.navbar.signIn}</span>
               </button>
             )}
           </div>

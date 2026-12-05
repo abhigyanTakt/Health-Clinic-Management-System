@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  Building2,
   HeartPulse,
   Lock,
   Eye,
@@ -8,9 +9,12 @@ import {
 } from 'lucide-react';
 import TechText from './TechText';
 import Topography from './Topography';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from '../lib/useTranslation';
 
-export function CinematicLandingPage({ onOpenAuth }) {
+export function CinematicLandingPage({ onOpenAuth, onQuickDemoHospital }) {
   const [cinemaMode, setCinemaMode] = useState(false); // Allows user to view the interactive topography without UI clutter
+  const { t } = useTranslation();
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#0B0B0C] text-[#FFFFFF] select-none font-frontend">
@@ -31,17 +35,20 @@ export function CinematicLandingPage({ onOpenAuth }) {
       {/* Foreground Interactive Content — Full Width & Expansive Layout */}
       <div className="relative z-10 min-h-screen flex flex-col justify-between px-4 sm:px-8 md:px-12 lg:px-20 py-6 max-w-[1920px] mx-auto w-full">
         {/* Navigation Bar */}
-        <header className="w-full flex items-center justify-end animate-fade-rise">
+        <header className="w-full flex items-center justify-between animate-fade-rise relative z-30">
+          {/* Top-Left Language Switcher (LAN) */}
+          <LanguageSwitcher variant="glass" />
+
           <div className="flex items-center gap-3 sm:gap-4">
             {/* View Full Scene Toggle (Reveals background characters) */}
             <button
               onClick={() => setCinemaMode(!cinemaMode)}
-              aria-label={cinemaMode ? 'Show Interface' : 'View Full Scene & Characters'}
+              aria-label={cinemaMode ? t.landing.showUi : t.landing.viewScene}
               className="px-3 py-2 rounded-full liquid-glass text-xs text-zinc-200 hover:text-[#FFFFFF] transition flex items-center gap-1.5 cursor-pointer"
-              title={cinemaMode ? 'Restore UI Controls' : 'Clear View to see Video Characters'}
+              title={cinemaMode ? t.landing.showUiTitle : t.landing.viewSceneTitle}
             >
               {cinemaMode ? <Eye className="w-4 h-4 text-[#FFFFFF]" /> : <EyeOff className="w-4 h-4" />}
-              <span className="hidden sm:inline">{cinemaMode ? 'Show UI' : 'View Scene'}</span>
+              <span className="hidden sm:inline">{cinemaMode ? t.landing.showUi : t.landing.viewScene}</span>
             </button>
 
             {/* Sign In Trigger */}
@@ -49,7 +56,7 @@ export function CinematicLandingPage({ onOpenAuth }) {
               onClick={() => onOpenAuth('login')}
               className="px-6 py-2 rounded-full text-sm font-medium liquid-glass text-zinc-200 hover:text-[#FFFFFF] transition cursor-pointer shadow-lg"
             >
-              Sign In
+              {t.landing.signIn}
             </button>
           </div>
         </header>
@@ -83,8 +90,7 @@ export function CinematicLandingPage({ onOpenAuth }) {
 
           {/* Subheading */}
           <p className="mt-5 text-base sm:text-lg md:text-xl text-zinc-200 max-w-3xl font-normal leading-relaxed animate-fade-rise-delay drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
-            Unified physician workflow and empathetic patient care. Empowered by machine learning diagnostics,
-            instant OTP authentication, and resilient clinical telemetry.
+            {t.landing.subtitle}
           </p>
 
           {/* Call to Action Buttons */}
@@ -93,18 +99,36 @@ export function CinematicLandingPage({ onOpenAuth }) {
               onClick={() => onOpenAuth('signup')}
               className="group w-full sm:w-auto px-9 py-4 rounded-full text-base font-semibold bg-[#FFFFFF] text-[#0B0B0C] hover:bg-zinc-200 transition flex items-center justify-center gap-3 cursor-pointer shadow-xl shadow-white/10"
             >
-              <span>Begin Journey</span>
+              <span>{t.landing.beginJourney}</span>
               <div className="w-7 h-7 rounded-full bg-[#0B0B0C]/10 text-[#0B0B0C] flex items-center justify-center group-hover:translate-x-1 transition-transform">
                 <ArrowRight className="w-4 h-4" />
               </div>
             </button>
 
             <button
+              onClick={() => onOpenAuth('signup', 'hospital')}
+              className="w-full sm:w-auto px-7 py-4 rounded-full text-sm font-semibold text-[#FFFFFF] transition flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 backdrop-blur-md shadow-xl cursor-pointer"
+            >
+              <Building2 className="w-4 h-4 text-[#FFFFFF]" />
+              <span>{t.landing.registerHospital}</span>
+            </button>
+
+            {onQuickDemoHospital && (
+              <button
+                onClick={onQuickDemoHospital}
+                className="w-full sm:w-auto px-6 py-4 rounded-full text-sm font-semibold text-[#FFFFFF] transition flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 backdrop-blur-md shadow-xl cursor-pointer"
+              >
+                <Building2 className="w-4 h-4 text-emerald-300" />
+                <span>{t.landing.demoHospital}</span>
+              </button>
+            )}
+
+            <button
               onClick={() => onOpenAuth('login')}
               className="w-full sm:w-auto px-7 py-4 rounded-full text-sm font-medium text-zinc-200 hover:text-[#FFFFFF] transition flex items-center justify-center gap-2 bg-[#0B0B0C]/75 hover:bg-[#161618] border border-white/20 backdrop-blur-md shadow-xl cursor-pointer"
             >
               <Lock className="w-4 h-4 text-[#FFFFFF]" />
-              <span>Sign In with Existing Account</span>
+              <span>{t.landing.signInExisting}</span>
             </button>
           </div>
         </main>

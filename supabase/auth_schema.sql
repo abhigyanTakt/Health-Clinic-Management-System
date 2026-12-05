@@ -8,7 +8,7 @@
 create table if not exists public.profiles (
   id uuid references auth.users on delete cascade primary key,
   full_name text not null,
-  role text not null check (role in ('doctor', 'patient')),
+  role text not null check (role in ('doctor', 'patient', 'hospital')),
   email text,
   phone text,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
@@ -29,6 +29,34 @@ create table if not exists public.patient_profiles (
   gender text check (gender in ('Male', 'Female', 'Other', 'Prefer not to say')),
   medical_history text
 );
+
+-- 3B. HOSPITAL PROFILES TABLE (India Region Only)
+create table if not exists public.hospital_profiles (
+  id uuid references public.profiles(id) on delete cascade primary key,
+  hospital_name text not null,
+  address_name text not null,
+  city text not null,
+  state text not null,
+  pin_code text not null check (pin_code ~ '^[1-9][0-9]{5}$'),
+  country text not null default 'India' check (country = 'India'),
+  trusted_auth_type text not null,
+  trusted_auth_id text not null,
+  authorized_signatory text not null,
+  signatory_designation text default 'Medical Superintendent',
+  emergency_helpline text,
+  details_verified boolean not null default true,
+  verification_status text not null default 'verified'
+);
+
+alter table public.hospital_profiles enable row level security;
+
+create policy "Anyone can view verified Indian hospital profiles"
+  on public.hospital_profiles for select
+  using (details_verified = true);
+
+create policy "Hospitals can manage own hospital profile"
+  on public.hospital_profiles for all
+  using (auth.uid() = id);
 
 -- 4. APPOINTMENTS TABLE
 create table if not exists public.appointments (

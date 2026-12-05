@@ -8,6 +8,17 @@ import {
   INITIAL_NOTIFICATIONS,
 } from '../lib/supabase';
 import { formatINR } from '../lib/currency';
+import {
+  INITIAL_HOSPITAL_OPERATIONS,
+  INITIAL_REGISTERED_HOSPITALS,
+} from '../lib/hospitalOperationsSeed';
+import { ML_API_BASE, getAuthHeaders, getAuthToken } from '../lib/auth';
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_STORAGE_KEY,
+  getInitialLanguage,
+  isSupportedLanguage,
+} from '../lib/i18n';
 
 // Local storage helper keys
 const STORAGE_KEY = 'pulsecare_clinic_state_v1';
@@ -46,6 +57,10 @@ const getInitialData = () => {
             )
           : INITIAL_NOTIFICATIONS,
         uploadedReports: Array.isArray(parsed.uploadedReports) ? parsed.uploadedReports : [],
+        registeredHospitals: Array.isArray(parsed.registeredHospitals)
+          ? parsed.registeredHospitals
+          : INITIAL_REGISTERED_HOSPITALS,
+        hospitalOperations: parsed.hospitalOperations || INITIAL_HOSPITAL_OPERATIONS,
       };
     }
   } catch (err) {
@@ -59,6 +74,8 @@ const getInitialData = () => {
     invoices: INITIAL_INVOICES,
     notifications: INITIAL_NOTIFICATIONS,
     uploadedReports: [],
+    registeredHospitals: INITIAL_REGISTERED_HOSPITALS,
+    hospitalOperations: INITIAL_HOSPITAL_OPERATIONS,
   };
 };
 
@@ -76,6 +93,7 @@ export const useClinicStore = create((set, get) => ({
   activeTab: 'overview', // 'overview' | 'appointments' | 'patients' | 'doctors' | 'records' | 'billing'
   searchQuery: '',
   isAuthModalOpen: false,
+  language: getInitialLanguage(),
 
   // Clinic Data
   doctors: initialData.doctors,
@@ -85,6 +103,8 @@ export const useClinicStore = create((set, get) => ({
   invoices: initialData.invoices,
   notifications: initialData.notifications,
   uploadedReports: initialData.uploadedReports || [],
+  registeredHospitals: initialData.registeredHospitals || INITIAL_REGISTERED_HOSPITALS,
+  hospitalOperations: initialData.hospitalOperations || INITIAL_HOSPITAL_OPERATIONS,
 
   // Persist helper
   persistState: () => {
@@ -98,6 +118,8 @@ export const useClinicStore = create((set, get) => ({
         invoices: state.invoices,
         notifications: state.notifications,
         uploadedReports: state.uploadedReports,
+        registeredHospitals: state.registeredHospitals,
+        hospitalOperations: state.hospitalOperations,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (err) {
@@ -109,6 +131,18 @@ export const useClinicStore = create((set, get) => ({
   setActiveTab: (tab) => set({ activeTab: tab }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setIsAuthModalOpen: (isOpen) => set({ isAuthModalOpen: isOpen }),
+  setLanguage: (nextLang) => {
+    const normalized = isSupportedLanguage(nextLang) ? nextLang : DEFAULT_LANGUAGE;
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
+    } catch {
+      // Ignore storage write errors
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = normalized;
+    }
+    set({ language: normalized });
+  },
 
   setActiveRole: (role) => {
     const roleProfiles = {
@@ -370,6 +404,219 @@ export const useClinicStore = create((set, get) => ({
     get().persistState();
   },
 
+  // --- HOSPITAL REGISTRATION & OPERATIONS (INDIA REGION) ---
+  syncHospitalOperationsToBackend: async (operations) => {
+    const token = getAuthToken();
+    const user = get().currentUser;
+    if (!token || !user || !['hospital', 'admin'].includes(user.role)) return;
+    try {
+      await fetch(`${ML_API_BASE}/api/v1/hospital/operations`, {
+        method: 'PUT',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ operations }),
+      });
+    } catch {
+      // Preserve local persistence if backend is offline
+    }
+  },
+
+  loadHospitalOperationsFromBackend: async () => {
+    const token = getAuthToken();
+    if (!token) return;
+    try {
+      const res = await fetch(`${ML_API_BASE}/api/v1/hospital/operations`, {
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.operations) {
+        set({ hospitalOperations: data.operations });
+        get().persistState();
+      }
+    } catch {
+      // Offline fallback already loaded from localStorage
+    }
+  },
+
+  registerHospitalRecord: (hospital) => {
+    set((state) => {
+      const exists = state.registeredHospitals.some(
+        (h) => h.id === hospital.id || h.trustedAuthId === hospital.trustedAuthId
+      );
+      const updated = exists
+        ? state.registeredHospitals.map((h) => (h.id === hospital.id ? hospital : h))
+        : [hospital, ...state.registeredHospitals];
+      return { registeredHospitals: updated };
+    });
+    get().persistState();
+  },
+
+  updateHospitalOperations: (updater) => {
+    const nextOps = updater(get().hospitalOperations);
+    set({ hospitalOperations: nextOps });
+    get().persistState();
+    get().syncHospitalOperationsToBackend(nextOps);
+  },
+
+  addHospitalStaff: (staffMember) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      staff: [{ id: `stf-${Date.now()}`, status: 'On Duty', ...staffMember }, ...ops.staff],
+    }));
+  },
+
+  updateHospitalStaffStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      staff: ops.staff.map((s) => (s.id === id ? { ...s, status } : s)),
+    }));
+  },
+
+  addEmergencyCase: (emergencyCase) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      emergencyCases: [
+        {
+          id: `ER-${Date.now().toString().slice(-4)}`,
+          status: 'Active ER',
+          admittedAt: 'Just now',
+          ...emergencyCase,
+        },
+        ...ops.emergencyCases,
+      ],
+    }));
+  },
+
+  updateEmergencyCaseStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      emergencyCases: ops.emergencyCases.map((c) => (c.id === id ? { ...c, status } : c)),
+    }));
+  },
+
+  addHospitalReport: (report) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      reports: [
+        {
+          id: `REP-H-${Date.now().toString().slice(-4)}`,
+          date: new Date().toISOString().split('T')[0],
+          status: 'Pending Review',
+          ...report,
+        },
+        ...ops.reports,
+      ],
+    }));
+  },
+
+  verifyHospitalReport: (id) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      reports: ops.reports.map((r) => (r.id === id ? { ...r, status: 'Verified' } : r)),
+    }));
+  },
+
+  addHospitalPatient: (patient) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      hospitalPatients: [
+        { id: `HP-${Date.now().toString().slice(-4)}`, status: 'Admitted', ...patient },
+        ...ops.hospitalPatients,
+      ],
+    }));
+  },
+
+  updateHospitalPatientStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      hospitalPatients: ops.hospitalPatients.map((p) => (p.id === id ? { ...p, status } : p)),
+    }));
+  },
+
+  addAmbulance: (ambulance) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      ambulances: [
+        { id: `AMB-${Date.now().toString().slice(-3)}`, status: 'Available', assignedCase: 'Standby', ...ambulance },
+        ...ops.ambulances,
+      ],
+    }));
+  },
+
+  dispatchAmbulance: (id, assignedCase, zone) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      ambulances: ops.ambulances.map((a) =>
+        a.id === id
+          ? { ...a, status: 'Dispatched', assignedCase, zone: zone || a.zone }
+          : a
+      ),
+    }));
+  },
+
+  updateAmbulanceStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      ambulances: ops.ambulances.map((a) =>
+        a.id === id
+          ? { ...a, status, assignedCase: status === 'Available' ? 'Standby' : a.assignedCase }
+          : a
+      ),
+    }));
+  },
+
+  addNurseStaff: (nurse) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      nurseStaff: [{ id: `NRS-${Date.now().toString().slice(-3)}`, status: 'On Duty', ...nurse }, ...ops.nurseStaff],
+    }));
+  },
+
+  updateNurseStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      nurseStaff: ops.nurseStaff.map((n) => (n.id === id ? { ...n, status } : n)),
+    }));
+  },
+
+  addMedicineStaff: (member) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      medicineStaff: [{ id: `MED-${Date.now().toString().slice(-3)}`, status: 'On Duty', ...member }, ...ops.medicineStaff],
+    }));
+  },
+
+  updateMedicineStaffStatus: (id, status) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      medicineStaff: ops.medicineStaff.map((m) => (m.id === id ? { ...m, status } : m)),
+    }));
+  },
+
+  addMedicineStock: (item) => {
+    const qty = Number(item.quantity) || 0;
+    const stockStatus = qty <= 0 ? 'Out of Stock' : qty <= 15 ? 'Low Stock' : 'In Stock';
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      medicineStock: [
+        { id: `STK-${Date.now().toString().slice(-3)}`, ...item, quantity: qty, status: stockStatus },
+        ...ops.medicineStock,
+      ],
+    }));
+  },
+
+  adjustMedicineStock: (id, delta) => {
+    get().updateHospitalOperations((ops) => ({
+      ...ops,
+      medicineStock: ops.medicineStock.map((m) => {
+        if (m.id !== id) return m;
+        const nextQty = Math.max(0, Number(m.quantity) + delta);
+        const stockStatus = nextQty <= 0 ? 'Out of Stock' : nextQty <= 15 ? 'Low Stock' : 'In Stock';
+        return { ...m, quantity: nextQty, status: stockStatus };
+      }),
+    }));
+  },
+
   // Reset to default sample clinic data
   resetDemoData: () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -381,6 +628,8 @@ export const useClinicStore = create((set, get) => ({
       invoices: INITIAL_INVOICES,
       notifications: INITIAL_NOTIFICATIONS,
       uploadedReports: [],
+      registeredHospitals: INITIAL_REGISTERED_HOSPITALS,
+      hospitalOperations: INITIAL_HOSPITAL_OPERATIONS,
     });
   },
 }));
