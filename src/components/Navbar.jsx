@@ -10,19 +10,17 @@ import {
   Search,
   Database,
   LogIn,
-  SlidersHorizontal,
   BrainCircuit,
+  MapPin,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { NotificationsCenter } from './NotificationsCenter';
 
-export const Navbar = () => {
+export const Navbar = ({ authSession }) => {
   const {
     activeTab,
     setActiveTab,
-    activeRole,
-    setActiveRole,
     searchQuery,
     setSearchQuery,
     notifications,
@@ -38,6 +36,7 @@ export const Navbar = () => {
     { id: 'appointments', label: 'Appointments', icon: Calendar },
     { id: 'patients', label: 'Patients', icon: Users },
     { id: 'doctors', label: 'Doctors', icon: UserCheck },
+    { id: 'hospitals', label: 'Hospital Map', icon: MapPin },
     { id: 'records', label: 'Prescriptions & EHR', icon: FileText },
     { id: 'billing', label: 'Billing', icon: CreditCard },
   ];
@@ -77,7 +76,7 @@ export const Navbar = () => {
             />
           </div>
 
-          {/* Right Controls: Role Switcher, Supabase Status, Notifications, Auth */}
+          {/* Right Controls: Supabase Status, Notifications */}
           <div className="flex items-center gap-3">
             {/* Supabase Status Pill */}
             <div
@@ -90,26 +89,6 @@ export const Navbar = () => {
             >
               <Database className="w-3.5 h-3.5 text-[#FFFFFF]" />
               <span>{isSupabaseConfigured ? 'Supabase Live' : 'Demo Mode (Local)'}</span>
-            </div>
-
-            {/* Quick Demo Role Switcher */}
-            <div className="flex items-center bg-[#141416] border border-white/10 rounded-lg p-0.5 text-xs">
-              <span className="hidden sm:inline-block px-2 text-[11px] text-zinc-400 font-medium flex items-center gap-1">
-                <SlidersHorizontal className="w-3 h-3" /> Role:
-              </span>
-              {(['admin', 'doctor', 'patient']).map((role) => (
-                <button
-                  key={role}
-                  onClick={() => setActiveRole(role)}
-                  className={`px-2.5 py-1 rounded-md capitalize font-medium transition-all ${
-                    activeRole === role
-                      ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow-sm'
-                      : 'text-zinc-400 hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  {role}
-                </button>
-              ))}
             </div>
 
             {/* Notification Bell */}
@@ -132,14 +111,17 @@ export const Navbar = () => {
               )}
             </div>
 
-            {/* Auth Button */}
-            <button
-              onClick={() => setIsAuthModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] font-semibold text-xs transition shadow-md shadow-white/10"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign In</span>
-            </button>
+            {/* Auth Button (only shown when unauthenticated) */}
+            {!authSession && (
+              <button
+                onClick={() => setIsAuthModalOpen(true)}
+                title="Sign in to PulseCare"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] font-semibold text-xs transition shadow-md shadow-white/10 cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign In</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -10,20 +10,33 @@ import {
   ShieldCheck,
   CheckCircle2,
   Cpu,
+  ArrowLeft,
+  MapPin,
+  CreditCard,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { AIDiagnosticsHub } from './AIDiagnosticsHub';
+import { HospitalLocatorMap } from './HospitalLocatorMap';
+import { MedicalReportsVault } from './MedicalReportsVault';
+import { BillingManager } from './BillingManager';
+import { formatINR } from '../lib/currency';
 
 export function PatientDashboard({ user, onLogout }) {
   const {
     doctors,
     appointments,
     medicalRecords,
+    invoices,
     bookAppointment,
     cancelAppointment,
   } = useClinicStore();
 
-  const [activeTab, setActiveTab] = useState('book'); // 'book' | 'appointments' | 'health-history' | 'ai-checker'
+  const [activeTab, setActiveTab] = useState('book'); // 'book' | 'appointments' | 'health-history' | 'ai-checker' | 'hospital-map' | 'billing'
+  const [mapBodyPartFilter, setMapBodyPartFilter] = useState('all');
+
+  const pendingInvoicesCount = invoices.filter(
+    (inv) => inv.patientId === user.id && inv.status !== 'paid'
+  ).length;
 
   // Booking Form State
   const [selectedDoctorId, setSelectedDoctorId] = useState(doctors[0]?.id || '');
@@ -111,6 +124,19 @@ export function PatientDashboard({ user, onLogout }) {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Quick AI Symptom Triage Trigger */}
+            <button
+              onClick={() => setActiveTab('ai-checker')}
+              className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activeTab === 'ai-checker'
+                  ? 'bg-[#FFFFFF] text-[#0B0B0C] shadow-lg shadow-white/15'
+                  : 'bg-[#141416] text-[#FFFFFF] border border-white/15 hover:bg-white/10'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>AI Tools</span>
+            </button>
+
             {/* Logout Button (Requested feature) */}
             <button
               onClick={onLogout}
@@ -220,6 +246,33 @@ export function PatientDashboard({ user, onLogout }) {
             <Cpu className="w-4 h-4" />
             <span>AI Symptom Triage (FastAPI)</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('hospital-map')}
+            className={`px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0 ${
+              activeTab === 'hospital-map'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Hospital & Clinic Map</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('billing')}
+            className={`px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0 ${
+              activeTab === 'billing'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>
+              Billing &amp; Payments
+              {pendingInvoicesCount > 0 ? ` (${pendingInvoicesCount} due)` : ''}
+            </span>
+          </button>
         </div>
 
         {/* TAB 1: BOOK APPOINTMENT FORM */}
@@ -272,7 +325,7 @@ export function PatientDashboard({ user, onLogout }) {
                         <div>
                           <p className="text-xs font-semibold text-[#FFFFFF]">{doc.fullName}</p>
                           <p className="text-[11px] text-zinc-400">
-                            {doc.specialization} • Fee: ${doc.consultationFee}
+                            {doc.specialization} • Fee: {formatINR(doc.consultationFee)}
                           </p>
                         </div>
                       </div>
@@ -487,6 +540,21 @@ export function PatientDashboard({ user, onLogout }) {
                   </div>
                 </div>
               ))}
+
+              <div className="pt-2 space-y-3">
+                <h4 className="text-sm font-semibold text-[#FFFFFF] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#FFFFFF]" />
+                  <span>Uploaded Lab Reports, Scans &amp; Documents</span>
+                </h4>
+                <MedicalReportsVault
+                  patientId={user.id}
+                  patientName={user.fullName || 'Patient'}
+                  onOpenHospitalMap={(bodyPart) => {
+                    setMapBodyPartFilter(bodyPart || 'all');
+                    setActiveTab('hospital-map');
+                  }}
+                />
+              </div>
             </div>
           </div>
         )}
@@ -494,7 +562,7 @@ export function PatientDashboard({ user, onLogout }) {
         {/* TAB 4: FASTAPI AI CHECKER */}
         {activeTab === 'ai-checker' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#121214] border border-white/15 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#121214] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Cpu className="w-5 h-5 text-[#FFFFFF]" />
                 <div>
@@ -504,10 +572,42 @@ export function PatientDashboard({ user, onLogout }) {
                   </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('book')}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold transition self-start sm:self-auto cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Patient Dashboard</span>
+              </button>
             </div>
 
-            <AIDiagnosticsHub />
+            <AIDiagnosticsHub
+              onScheduleConsultation={() => setActiveTab('book')}
+              onBack={() => setActiveTab('book')}
+              backLabel="Back to Patient Dashboard"
+            />
           </div>
+        )}
+
+        {/* TAB 5: HOSPITAL & CLINIC MAP LOCATOR */}
+        {activeTab === 'hospital-map' && (
+          <HospitalLocatorMap
+            initialBodyPart={mapBodyPartFilter}
+            onBack={() => setActiveTab('book')}
+            backLabel="Back to Patient Dashboard"
+          />
+        )}
+
+        {/* TAB 6: PATIENT BILLING & PAYMENTS */}
+        {activeTab === 'billing' && (
+          <BillingManager
+            mode="patient"
+            patientId={user.id}
+            patientName={user.fullName || 'Patient'}
+            onBack={() => setActiveTab('book')}
+            backLabel="Back to Patient Dashboard"
+          />
         )}
       </main>
     </div>

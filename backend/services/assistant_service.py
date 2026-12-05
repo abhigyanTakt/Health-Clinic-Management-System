@@ -1,5 +1,7 @@
 import re
 
+from backend.services.gemini_service import call_gemini, parse_json_response
+
 CLINICAL_KNOWLEDGE_BASE = [
     {
         "keywords": ["chest pain", "heart", "palpitation", "angina", "pulse"],
@@ -33,13 +35,47 @@ CLINICAL_KNOWLEDGE_BASE = [
     },
     {
         "keywords": ["insurance", "cost", "fee", "bill", "price", "pay"],
-        "reply": "We accept all major insurance plans (including Medicare, BlueCross, and private HMOs). Standard specialist consultation fees range from $95 to $140. You can view, reconcile, and download itemized billing statements under the Billing tab.",
+        "reply": "We accept all major insurance plans, UPI, cards, and cashless mediclaim. Standard specialist consultation fees range from ₹950 to ₹1,400. You can view, reconcile, and download itemized billing statements under the Billing tab.",
         "suggested_dept": "Billing",
         "urgency": "Routine"
     }
 ]
 
 def clinical_assistant_response(message: str):
+    system_instruction = (
+        "You are the PulseCare Clinical AI Assistant for an Indian multi-specialty clinic. "
+        "Available clinic specialists include: Dr. Sarah Lin (Cardiovascular Care, ₹1,200), "
+        "Dr. Marcus Vance (Neurology & Brain Sciences, ₹1,400), "
+        "Dr. Elena Rostova (Pediatrics & Adolescent Care, ₹950), and "
+        "Dr. David Chen (Orthopedics & Sports Medicine, ₹1,300). "
+        "Clinic hours are Mon-Sat 08:30 AM - 05:30 PM with 24/7 emergency triage. "
+        "Always advise immediate emergency care for red-flag symptoms (chest pain, breathing trouble, stroke signs). "
+        "Keep answers concise, empathetic, and medically responsible (do not claim to diagnose definitively). "
+        "Respond strictly as JSON with keys: response (string), suggested_department (string), "
+        "triage_urgency (one of: High, Moderate, Routine), action_suggestion (string)."
+    )
+
+    ai_raw = call_gemini(
+        f"Patient/user inquiry: {message.strip()}",
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+    )
+    ai_data = parse_json_response(ai_raw)
+    if ai_data and ai_data.get("response"):
+        urgency = str(ai_data.get("triage_urgency", "Routine")).strip().title()
+        if urgency not in ("High", "Moderate", "Routine"):
+            urgency = "Routine"
+        return {
+            "response": str(ai_data["response"]),
+            "suggested_department": str(ai_data.get("suggested_department") or "General Medicine"),
+            "triage_urgency": urgency,
+            "action_suggestion": str(
+                ai_data.get("action_suggestion")
+                or "You can schedule a visit via the Appointments tab or locate a specialty hospital in the Hospital Map."
+            ),
+            "engine": "gemini-flash-latest",
+        }
+
     msg_lower = message.lower()
 
     for entry in CLINICAL_KNOWLEDGE_BASE:

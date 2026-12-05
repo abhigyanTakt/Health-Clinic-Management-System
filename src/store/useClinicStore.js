@@ -7,6 +7,7 @@ import {
   INITIAL_INVOICES,
   INITIAL_NOTIFICATIONS,
 } from '../lib/supabase';
+import { formatINR } from '../lib/currency';
 
 // Local storage helper keys
 const STORAGE_KEY = 'pulsecare_clinic_state_v1';
@@ -15,7 +16,37 @@ const getInitialData = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      const legacyFees = { 'doc-1': 120, 'doc-2': 140, 'doc-3': 95, 'doc-4': 130 };
+      const inrFees = { 'doc-1': 1200, 'doc-2': 1400, 'doc-3': 950, 'doc-4': 1300 };
+      const legacyInvoices = { 'inv-1': 130, 'inv-2': 120, 'inv-3': 140 };
+      const inrInvoices = { 'inv-1': 1300, 'inv-2': 1200, 'inv-3': 1400 };
+
+      return {
+        ...parsed,
+        doctors: Array.isArray(parsed.doctors)
+          ? parsed.doctors.map((d) =>
+              legacyFees[d.id] === d.consultationFee
+                ? { ...d, consultationFee: inrFees[d.id] }
+                : d
+            )
+          : INITIAL_DOCTORS,
+        invoices: Array.isArray(parsed.invoices)
+          ? parsed.invoices.map((inv) =>
+              legacyInvoices[inv.id] === Number(inv.amount)
+                ? { ...inv, amount: inrInvoices[inv.id] }
+                : inv
+            )
+          : INITIAL_INVOICES,
+        notifications: Array.isArray(parsed.notifications)
+          ? parsed.notifications.map((n) =>
+              typeof n.message === 'string' && n.message.includes('($130.00)')
+                ? { ...n, message: n.message.replace('($130.00)', '(₹1,300.00)') }
+                : n
+            )
+          : INITIAL_NOTIFICATIONS,
+        uploadedReports: Array.isArray(parsed.uploadedReports) ? parsed.uploadedReports : [],
+      };
     }
   } catch (err) {
     console.error('Failed to load clinic state from localStorage:', err);
@@ -27,6 +58,7 @@ const getInitialData = () => {
     medicalRecords: INITIAL_RECORDS,
     invoices: INITIAL_INVOICES,
     notifications: INITIAL_NOTIFICATIONS,
+    uploadedReports: [],
   };
 };
 
@@ -52,6 +84,7 @@ export const useClinicStore = create((set, get) => ({
   medicalRecords: initialData.medicalRecords,
   invoices: initialData.invoices,
   notifications: initialData.notifications,
+  uploadedReports: initialData.uploadedReports || [],
 
   // Persist helper
   persistState: () => {
@@ -64,6 +97,7 @@ export const useClinicStore = create((set, get) => ({
         medicalRecords: state.medicalRecords,
         invoices: state.invoices,
         notifications: state.notifications,
+        uploadedReports: state.uploadedReports,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (err) {
@@ -239,6 +273,39 @@ export const useClinicStore = create((set, get) => ({
     get().persistState();
   },
 
+  // --- PATIENT UPLOADED REPORTS & SCANS ---
+  addUploadedReport: (reportData) => {
+    const newReport = {
+      id: `rep-${Date.now()}`,
+      uploadedAt: new Date().toISOString().split('T')[0],
+      ...reportData,
+    };
+
+    const patient = get().patients.find((p) => p.id === reportData.patientId);
+    const notification = {
+      id: `notif-${Date.now()}`,
+      title: 'Medical Report Uploaded',
+      message: `${reportData.patientName || patient?.fullName || 'Patient'} uploaded "${newReport.title || newReport.fileName}".`,
+      type: 'prescription',
+      time: 'Just now',
+      read: false,
+    };
+
+    set((state) => ({
+      uploadedReports: [newReport, ...state.uploadedReports],
+      notifications: [notification, ...state.notifications],
+    }));
+    get().persistState();
+    return newReport;
+  },
+
+  deleteUploadedReport: (reportId) => {
+    set((state) => ({
+      uploadedReports: state.uploadedReports.filter((r) => r.id !== reportId),
+    }));
+    get().persistState();
+  },
+
   // --- BILLING / INVOICES ---
   toggleInvoicePaid: (invoiceId) => {
     set((state) => ({
@@ -253,6 +320,35 @@ export const useClinicStore = create((set, get) => ({
         }
         return inv;
       }),
+    }));
+    get().persistState();
+  },
+
+  payInvoice: (invoiceId, paymentMethod = 'Online/UPI') => {
+    const target = get().invoices.find((inv) => inv.id === invoiceId);
+    if (!target) return;
+
+    const notification = {
+      id: `notif-${Date.now()}`,
+      title: 'Payment Received',
+      message: `Invoice ${target.invoiceNumber} (${formatINR(target.amount, { decimals: true })}) was paid via ${paymentMethod}.`,
+      type: 'billing',
+      time: 'Just now',
+      read: false,
+    };
+
+    set((state) => ({
+      invoices: state.invoices.map((inv) =>
+        inv.id === invoiceId
+          ? {
+              ...inv,
+              status: 'paid',
+              paymentMethod,
+              paidAt: new Date().toISOString(),
+            }
+          : inv
+      ),
+      notifications: [notification, ...state.notifications],
     }));
     get().persistState();
   },
@@ -284,6 +380,7 @@ export const useClinicStore = create((set, get) => ({
       medicalRecords: INITIAL_RECORDS,
       invoices: INITIAL_INVOICES,
       notifications: INITIAL_NOTIFICATIONS,
+      uploadedReports: [],
     });
   },
 }));

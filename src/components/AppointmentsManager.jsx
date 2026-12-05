@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { appointmentSchema } from '../lib/validations';
+import { formatINR } from '../lib/currency';
 
 export const AppointmentsManager = ({ isOpenBooking, onCloseBooking }) => {
   const {
@@ -213,7 +214,7 @@ export const AppointmentsManager = ({ isOpenBooking, onCloseBooking }) => {
                           {apt.appointmentTime}
                         </span>
                         <span className="text-zinc-500">
-                          Fee: ${doctor?.consultationFee || 0}
+                          Fee: {formatINR(doctor?.consultationFee || 0)}
                         </span>
                       </div>
                     </div>
@@ -312,7 +313,7 @@ export const AppointmentsManager = ({ isOpenBooking, onCloseBooking }) => {
                 >
                   {doctors.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.fullName} — {d.specialization} (${d.consultationFee})
+                      {d.fullName} — {d.specialization} ({formatINR(d.consultationFee)})
                     </option>
                   ))}
                 </select>

@@ -21,6 +21,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { ML_API_BASE, saveAuthSession } from '../lib/auth';
 
 const COUNTRY_REGIONS = [
   { code: 'IN', name: 'India', dialCode: '+91', flag: '🇮🇳', format: '98765 43210' },
@@ -49,7 +50,6 @@ const COUNTRY_REGIONS = [
 ];
 
 const LOCAL_USERS_KEY = 'pulsecare_registered_users_v1';
-const AUTH_STORAGE_KEY = 'pulsecare_auth_session_v1';
 
 export function MultiProviderAuthModal({
   isOpen,
@@ -130,17 +130,11 @@ export function MultiProviderAuthModal({
 
   if (!isOpen) return null;
 
-  // Helper: Save user locally and in session
-  const saveSessionAndDispatch = (user) => {
-    if (keepSignedIn) {
-      try {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-      } catch (err) {
-        console.warn('Failed to save auth session', err);
-      }
-    }
-    
-    // Also save in local registered accounts cache
+  // Helper: Save user & JWT session locally
+  const saveSessionAndDispatch = (user, accessToken = null) => {
+    saveAuthSession(user, accessToken, keepSignedIn);
+
+    // Also cache non-sensitive profile metadata in local registered accounts list
     try {
       const existingRaw = localStorage.getItem(LOCAL_USERS_KEY);
       const accounts = existingRaw ? JSON.parse(existingRaw) : [];
@@ -151,7 +145,7 @@ export function MultiProviderAuthModal({
       console.warn('Failed to cache local user list', err);
     }
 
-    onAuthSuccess(user);
+    onAuthSuccess(user, accessToken);
   };
 
   // --- SIGNUP STEP 1: VALIDATE PERSONAL DETAILS ---
@@ -228,7 +222,7 @@ export function MultiProviderAuthModal({
     setActiveGeneratedOtp(generatedOtp);
 
     try {
-      const response = await fetch('http://localhost:8000/api/v1/sms/send-otp', {
+      const response = await fetch(`${ML_API_BASE}/api/v1/sms/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -281,10 +275,11 @@ export function MultiProviderAuthModal({
     try {
       // 1. Verify OTP code if phone method was chosen
       if (contactMethod === 'phone') {
-        let isCodeValid = enteredOtp === activeGeneratedOtp || enteredOtp === '123456';
+        let isCodeValid = false;
+        let verifyRes = null;
 
         try {
-          const verifyRes = await fetch('http://localhost:8000/api/v1/sms/verify-otp', {
+          verifyRes = await fetch(`${ML_API_BASE}/api/v1/sms/verify-otp`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -293,12 +288,17 @@ export function MultiProviderAuthModal({
               dial_code: selectedCountry.dialCode,
             }),
           });
-          if (verifyRes.ok) {
-            const verifyData = await verifyRes.json();
-            if (verifyData.valid) isCodeValid = true;
-          }
         } catch (apiErr) {
-          console.warn('Backend verify offline, falling back to local check:', apiErr);
+          console.warn('Backend verify offline, falling back to session OTP:', apiErr);
+          isCodeValid = Boolean(activeGeneratedOtp && enteredOtp === activeGeneratedOtp);
+        }
+
+        if (verifyRes) {
+          const verifyData = await verifyRes.json();
+          if (!verifyRes.ok || !verifyData.valid) {
+            throw new Error(verifyData.detail || verifyData.message || 'Invalid or expired OTP code.');
+          }
+          isCodeValid = true;
         }
 
         if (!isCodeValid) {
@@ -306,7 +306,7 @@ export function MultiProviderAuthModal({
         }
       }
 
-      // 2. Persist in Database (Python SQLite Backend `pulsecare.db`)
+      // 2. Persist in Database (Python SQLite Backend `pulsecare.db`) & Issue JWT
       const registrationPayload = {
         full_name: fullName.trim(),
         email: contactMethod === 'email' ? email.trim().toLowerCase() : (email.trim() ? email.trim().toLowerCase() : null),
@@ -333,24 +333,28 @@ export function MultiProviderAuthModal({
       };
 
       let registeredUser = null;
+      let accessToken = null;
+      let regRes = null;
 
       try {
-        const regRes = await fetch('http://localhost:8000/api/v1/auth/register', {
+        regRes = await fetch(`${ML_API_BASE}/api/v1/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(registrationPayload),
         });
+      } catch (networkErr) {
+        console.warn('Backend auth server unreachable:', networkErr);
+      }
 
-        if (regRes.ok) {
-          const regData = await regRes.json();
-          registeredUser = regData.user;
-        } else {
-          const errData = await regRes.json();
-          throw new Error(errData.detail || 'Failed to save account in database');
+      if (regRes) {
+        const regData = await regRes.json();
+        if (!regRes.ok) {
+          throw new Error(regData.detail || 'Failed to save account in database');
         }
-      } catch (dbErr) {
-        console.warn('Backend SQLite DB notice:', dbErr);
-        // Fallback local registration object so user is not blocked
+        registeredUser = regData.user;
+        accessToken = regData.access_token || null;
+      } else {
+        // Offline-only fallback when Python backend is not running
         registeredUser = {
           id: `${role}-${Date.now()}`,
           fullName: fullName.trim(),
@@ -401,10 +405,10 @@ export function MultiProviderAuthModal({
       }
 
       setIsLoading(false);
-      setSuccessMsg(`Welcome to PulseCare, ${registeredUser.fullName}! Account created and saved in database.`);
-      
+      setSuccessMsg(`Welcome to PulseCare, ${registeredUser.fullName || registeredUser.full_name}! Account created and authenticated.`);
+
       setTimeout(() => {
-        saveSessionAndDispatch(registeredUser);
+        saveSessionAndDispatch(registeredUser, accessToken);
       }, 500);
 
     } catch (err) {
@@ -413,7 +417,44 @@ export function MultiProviderAuthModal({
     }
   };
 
-  // --- RETURNING USER LOGIN (LOG IN AGAIN AND AGAIN) ---
+  // --- DISPATCH LOGIN OTP ---
+  const handleSendLoginOtp = async () => {
+    const cleanDigits = loginIdentifier.replace(/[^0-9]/g, '');
+    if (!cleanDigits || cleanDigits.length < 5) {
+      setErrorMsg('Enter your registered mobile phone number first to receive an OTP.');
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const response = await fetch(`${ML_API_BASE}/api/v1/sms/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanDigits,
+          dial_code: selectedCountry.dialCode,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.detail || data.message || 'Failed to dispatch OTP');
+      }
+      if (data.otp) {
+        setActiveGeneratedOtp(data.otp);
+        setSuccessMsg(`Simulator OTP for ${data.phone}: ${data.otp}`);
+      } else {
+        setSuccessMsg(`Verification SMS dispatched to ${data.phone}.`);
+      }
+      setOtpCountdown(45);
+    } catch (err) {
+      setErrorMsg(err.message || 'Unable to reach OTP service.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // --- RETURNING USER LOGIN (JWT AUTHENTICATED) ---
   const handleReturningLogin = async (e) => {
     e.preventDefault();
     const ident = loginIdentifier.trim();
@@ -426,81 +467,34 @@ export function MultiProviderAuthModal({
     setErrorMsg('');
 
     try {
-      let authedUser = null;
-
-      // 1. Try SQLite Backend Auth (/api/v1/auth/login)
+      let loginRes = null;
       try {
-        const loginRes = await fetch('http://localhost:8000/api/v1/auth/login', {
+        loginRes = await fetch(`${ML_API_BASE}/api/v1/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             identifier: ident,
             password: loginWithOtp ? null : loginPassword,
             otp_code: loginWithOtp ? loginPassword : null,
+            dial_code: selectedCountry.dialCode,
           }),
         });
-
-        if (loginRes.ok) {
-          const loginData = await loginRes.json();
-          authedUser = loginData.user;
-        } else {
-          const errData = await loginRes.json();
-          throw new Error(errData.detail || 'Invalid login credentials');
-        }
-      } catch (backendErr) {
-        // 2. Check local accounts cache if backend returned error or unreachable
-        const cachedRaw = localStorage.getItem(LOCAL_USERS_KEY);
-        if (cachedRaw) {
-          const cachedUsers = JSON.parse(cachedRaw);
-          const cleanIdent = ident.replace(/[^0-9]/g, '');
-          const matched = cachedUsers.find(
-            (u) =>
-              (u.email && u.email.toLowerCase() === ident.toLowerCase()) ||
-              (u.phone && (u.phone.includes(cleanIdent) || cleanIdent.includes(u.phone)))
-          );
-          if (matched) {
-            authedUser = matched;
-          }
-        }
-
-        // Demo fallback accounts for immediate convenience
-        if (!authedUser) {
-          if (ident.includes('sarah') || ident.includes('doctor') || ident === '9876543210') {
-            authedUser = {
-              id: 'doc-1',
-              fullName: 'Dr. Sarah Lin, MD',
-              email: 'dr.sarah.lin@pulsecare.health',
-              phone: '+91 98765 43210',
-              role: 'doctor',
-              doctorProfile: {
-                specialization: 'Cardiology & Preventive Medicine',
-                clinicName: 'PulseCare Metro Health Center',
-                yearsExperience: 8,
-              },
-            };
-          } else if (ident.includes('alex') || ident.includes('patient') || ident === '9876543211') {
-            authedUser = {
-              id: 'pat-1',
-              fullName: 'Alexander Wright',
-              email: 'alex.wright@example.com',
-              phone: '+91 98765 43211',
-              role: 'patient',
-              patientProfile: {
-                age: 38,
-                gender: 'Male',
-                medicalHistory: 'Mild essential hypertension; penicillin allergy.',
-              },
-            };
-          } else {
-            throw backendErr;
-          }
-        }
+      } catch {
+        throw new Error('Authentication backend is offline. Start the FastAPI server or use Quick Demo on the landing page.');
       }
 
+      const loginData = await loginRes.json();
+      if (!loginRes.ok) {
+        throw new Error(loginData.detail || 'Invalid login credentials');
+      }
+
+      const authedUser = loginData.user;
+      const accessToken = loginData.access_token || null;
+
       setIsLoading(false);
-      setSuccessMsg(`Welcome back, ${authedUser.fullName}!`);
+      setSuccessMsg(`Welcome back, ${authedUser.fullName || authedUser.full_name}!`);
       setTimeout(() => {
-        saveSessionAndDispatch(authedUser);
+        saveSessionAndDispatch(authedUser, accessToken);
       }, 500);
 
     } catch (err) {
@@ -509,34 +503,29 @@ export function MultiProviderAuthModal({
     }
   };
 
-  // --- GOOGLE OAUTH LOGIN ---
-  const handleGoogleAuth = (e) => {
+  // --- GOOGLE OAUTH LOGIN (REQUIRES SUPABASE OAUTH CONFIG) ---
+  const handleGoogleAuth = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    setIsLoading(true);
     setErrorMsg('');
 
-    const finalEmail = role === 'doctor' ? 'dr.sarah.lin@gmail.com' : 'alexander.wright@gmail.com';
-    const finalName = fullName.trim() || (role === 'doctor' ? 'Dr. Sarah Lin' : 'Alexander Wright');
+    if (isSupabaseConfigured && supabase) {
+      setIsLoading(true);
+      try {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
+      } catch (err) {
+        setErrorMsg(err.message || 'Google OAuth sign-in failed.');
+        setIsLoading(false);
+      }
+      return;
+    }
 
-    setTimeout(() => {
-      setIsLoading(false);
-      const authedGoogleUser = {
-        id: `google-${Date.now()}`,
-        fullName: role === 'doctor' && !finalName.startsWith('Dr.') ? `Dr. ${finalName}` : finalName,
-        email: finalEmail,
-        provider: 'google',
-        role,
-        doctorProfile:
-          role === 'doctor'
-            ? { specialization, clinicName, yearsExperience: parseInt(yearsExperience) || 8 }
-            : null,
-        patientProfile:
-          role === 'patient'
-            ? { age: parseInt(age) || 30, gender, medicalHistory }
-            : null,
-      };
-      saveSessionAndDispatch(authedGoogleUser);
-    }, 600);
+    setErrorMsg('Google OAuth requires Supabase credentials configured in .env. Please sign in with email/phone or use Quick Demo on the landing page.');
   };
 
   return (
@@ -1021,16 +1010,6 @@ export function MultiProviderAuthModal({
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-zinc-400">
-                          <span>Network delay? Master test code: <code className="text-[#FFFFFF] font-mono font-bold">123456</code></span>
-                          <button
-                            type="button"
-                            onClick={() => setOtpCode('123456')}
-                            className="text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
-                          >
-                            Auto-fill Test Code
-                          </button>
-                        </div>
                       </div>
                     ) : (
                       <div className="p-4 rounded-2xl bg-[#0B0B0C] border border-white/25 text-xs shadow-2xl animate-fade-rise space-y-3">
@@ -1041,8 +1020,8 @@ export function MultiProviderAuthModal({
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-[#FFFFFF] text-sm">PulseCare SMS Dispatcher</span>
-                                <span className="px-2 py-0.5 rounded text-[10px] bg-white/15 text-[#FFFFFF] font-mono font-bold">100% Free</span>
+                                <span className="font-bold text-[#FFFFFF] text-sm">PulseCare SMS Simulator</span>
+                                <span className="px-2 py-0.5 rounded text-[10px] bg-white/15 text-[#FFFFFF] font-mono font-bold">Dev Mode</span>
                               </div>
                               <p className="text-zinc-300 text-xs mt-0.5">
                                 Dispatched to <span className="text-[#FFFFFF] font-mono font-semibold">{selectedCountry.flag} {selectedCountry.dialCode} {phone}</span>:
@@ -1061,17 +1040,6 @@ export function MultiProviderAuthModal({
                               </div>
                             </div>
                           </div>
-                        </div>
-
-                        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-zinc-400">
-                          <span>Developer bypass code: <code className="text-[#FFFFFF] font-mono font-bold">123456</code></span>
-                          <button
-                            type="button"
-                            onClick={() => setOtpCode('123456')}
-                            className="text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
-                          >
-                            Use 123456
-                          </button>
                         </div>
                       </div>
                     )}
@@ -1173,13 +1141,25 @@ export function MultiProviderAuthModal({
                 <label className="text-xs font-medium text-zinc-300">
                   {loginWithOtp ? 'Enter 6-Digit OTP Code' : 'Password'}
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setLoginWithOtp(!loginWithOtp)}
-                  className="text-[11px] text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
-                >
-                  {loginWithOtp ? 'Sign in with Password instead' : 'Sign in with Phone OTP instead'}
-                </button>
+                <div className="flex items-center gap-3">
+                  {loginWithOtp && (
+                    <button
+                      type="button"
+                      onClick={handleSendLoginOtp}
+                      disabled={isLoading || otpCountdown > 0}
+                      className="text-[11px] text-emerald-300 hover:text-emerald-200 underline cursor-pointer disabled:opacity-50"
+                    >
+                      {otpCountdown > 0 ? `Resend in ${otpCountdown}s` : 'Send OTP'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLoginWithOtp(!loginWithOtp)}
+                    className="text-[11px] text-[#FFFFFF] hover:text-zinc-300 underline cursor-pointer"
+                  >
+                    {loginWithOtp ? 'Sign in with Password instead' : 'Sign in with Phone OTP instead'}
+                  </button>
+                </div>
               </div>
 
               <div className="relative">
@@ -1189,7 +1169,7 @@ export function MultiProviderAuthModal({
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder={loginWithOtp ? '• • • • • • (Master: 123456)' : '••••••••••••'}
+                  placeholder={loginWithOtp ? 'Enter 6-digit OTP' : '••••••••••••'}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#0B0B0C] border border-white/15 text-[#FFFFFF] text-xs placeholder:text-zinc-500 focus:outline-none focus:border-white/50"
                 />
                 {!loginWithOtp && (
@@ -1287,7 +1267,7 @@ export function MultiProviderAuthModal({
         <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-zinc-400">
           <div className="flex items-center gap-1.5">
             <Shield className="w-3.5 h-3.5 text-[#FFFFFF]" />
-            <span>SQLite Database & Supabase Sync Active</span>
+            <span>JWT Bearer Auth • SQLite & PBKDF2-SHA256</span>
           </div>
           <span className="font-mono text-zinc-500">PulseCare Security Engine</span>
         </div>

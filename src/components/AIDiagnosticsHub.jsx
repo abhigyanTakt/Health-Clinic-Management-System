@@ -10,6 +10,7 @@ import {
   Eye,
   Activity,
   Calendar,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   checkMlBackendHealth,
@@ -18,7 +19,11 @@ import {
   sendAssistantMessage,
 } from '../lib/mlApi';
 
-export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
+export const AIDiagnosticsHub = ({
+  onScheduleConsultation,
+  onBack,
+  backLabel = 'Back to Dashboard',
+}) => {
   // Backend Connection State
   const [backendStatus, setBackendStatus] = useState({ isOnline: false, checking: true });
   
@@ -192,13 +197,26 @@ export const AIDiagnosticsHub = ({ onScheduleConsultation }) => {
           </div>
         </div>
 
-        {/* Backend Connection Indicator */}
-        <div className="flex items-center gap-3">
+        {/* Backend Connection Indicator & Back Navigation */}
+        <div className="flex flex-wrap items-center gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold shadow-md shadow-white/10 transition cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{backLabel}</span>
+            </button>
+          )}
+
           <div className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-2 bg-[#0B0B0C] border-white/15 text-[#FFFFFF]">
             <Server className="w-3.5 h-3.5" />
             <span>
               {backendStatus.isOnline
-                ? 'Python FastAPI Server: Connected (:8000)'
+                ? backendStatus.data?.gemini_ai_configured
+                  ? 'FastAPI + Gemini AI: Connected (:8000)'
+                  : 'Python FastAPI Server: Connected (:8000)'
                 : 'Python Backend: Offline (Using Local Fallback)'}
             </span>
             <button

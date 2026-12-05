@@ -13,9 +13,15 @@ import {
   Award,
   Pill,
   Cpu,
+  ArrowLeft,
+  MapPin,
+  CreditCard,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { AIDiagnosticsHub } from './AIDiagnosticsHub';
+import { HospitalLocatorMap } from './HospitalLocatorMap';
+import { MedicalReportsVault } from './MedicalReportsVault';
+import { BillingManager } from './BillingManager';
 
 export function DoctorDashboard({ user, onLogout }) {
   const {
@@ -26,7 +32,8 @@ export function DoctorDashboard({ user, onLogout }) {
     addMedicalRecord,
   } = useClinicStore();
 
-  const [activeDoctorTab, setActiveDoctorTab] = useState('appointments'); // 'appointments' | 'patients' | 'records' | 'ai-hub' | 'profile'
+  const [activeDoctorTab, setActiveDoctorTab] = useState('appointments'); // 'appointments' | 'patients' | 'records' | 'ai-hub' | 'hospital-map'
+  const [mapBodyPartFilter, setMapBodyPartFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
 
@@ -238,6 +245,30 @@ export function DoctorDashboard({ user, onLogout }) {
             <Cpu className="w-4 h-4" />
             <span>AI Diagnostic Engine (FastAPI)</span>
           </button>
+
+          <button
+            onClick={() => setActiveDoctorTab('hospital-map')}
+            className={`px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0 ${
+              activeDoctorTab === 'hospital-map'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Hospital &amp; Referral Map</span>
+          </button>
+
+          <button
+            onClick={() => setActiveDoctorTab('billing')}
+            className={`px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0 ${
+              activeDoctorTab === 'billing'
+                ? 'bg-[#FFFFFF] text-[#0B0B0C]'
+                : 'text-zinc-400 hover:text-[#FFFFFF]'
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Billing &amp; Invoices</span>
+          </button>
         </div>
 
         {/* TAB 1: APPOINTMENTS LIST */}
@@ -358,42 +389,57 @@ export function DoctorDashboard({ user, onLogout }) {
 
         {/* TAB 2: PATIENTS ROSTER */}
         {activeDoctorTab === 'patients' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {patients.map((pat) => (
-              <div key={pat.id} className="p-5 rounded-2xl liquid-card border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-full bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center font-bold">
-                    {pat.fullName?.[0] || 'P'}
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {patients.map((pat) => (
+                <div key={pat.id} className="p-5 rounded-2xl liquid-card border border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-full bg-[#FFFFFF] text-[#0B0B0C] flex items-center justify-center font-bold">
+                      {pat.fullName?.[0] || 'P'}
+                    </div>
+                    <span className="text-[10px] font-mono text-zinc-300 bg-[#0B0B0C] border border-white/10 px-2 py-0.5 rounded-full">
+                      {pat.bloodGroup || 'Blood: O+'}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-300 bg-[#0B0B0C] border border-white/10 px-2 py-0.5 rounded-full">
-                    {pat.bloodGroup || 'Blood: O+'}
-                  </span>
-                </div>
 
-                <div>
-                  <h4 className="font-semibold text-[#FFFFFF] text-sm">{pat.fullName}</h4>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    {pat.age} yrs • {pat.gender} • {pat.phone}
-                  </p>
-                </div>
+                  <div>
+                    <h4 className="font-semibold text-[#FFFFFF] text-sm">{pat.fullName}</h4>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      {pat.age} yrs • {pat.gender} • {pat.phone}
+                    </p>
+                  </div>
 
-                <div className="text-xs text-zinc-300 bg-[#0B0B0C]/60 p-2.5 rounded-xl border border-white/10">
-                  <span className="font-medium text-zinc-400 block text-[10px] uppercase">Medical History:</span>
-                  <p className="text-zinc-300 mt-0.5 line-clamp-2">{pat.medicalHistory || 'None on record.'}</p>
-                </div>
+                  <div className="text-xs text-zinc-300 bg-[#0B0B0C]/60 p-2.5 rounded-xl border border-white/10">
+                    <span className="font-medium text-zinc-400 block text-[10px] uppercase">Medical History:</span>
+                    <p className="text-zinc-300 mt-0.5 line-clamp-2">{pat.medicalHistory || 'None on record.'}</p>
+                  </div>
 
-                <button
-                  onClick={() => {
-                    setSelectedPatientId(pat.id);
-                    setActiveDoctorTab('records');
-                  }}
-                  className="w-full py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold transition flex items-center justify-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create Clinical Encounter</span>
-                </button>
-              </div>
-            ))}
+                  <button
+                    onClick={() => {
+                      setSelectedPatientId(pat.id);
+                      setActiveDoctorTab('records');
+                    }}
+                    className="w-full py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold transition flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create Clinical Encounter</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-serif-display font-bold text-[#FFFFFF]">
+                Patient Uploaded Reports &amp; Scans
+              </h3>
+              <MedicalReportsVault
+                patientsList={patients}
+                onOpenHospitalMap={(bodyPart) => {
+                  setMapBodyPartFilter(bodyPart || 'all');
+                  setActiveDoctorTab('hospital-map');
+                }}
+              />
+            </div>
           </div>
         )}
 
@@ -535,7 +581,7 @@ export function DoctorDashboard({ user, onLogout }) {
         {/* TAB 4: FASTAPI MACHINE LEARNING ENGINE */}
         {activeDoctorTab === 'ai-hub' && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-[#121214] border border-white/15 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#121214] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Cpu className="w-5 h-5 text-[#FFFFFF]" />
                 <div>
@@ -545,10 +591,39 @@ export function DoctorDashboard({ user, onLogout }) {
                   </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveDoctorTab('appointments')}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-bold transition self-start sm:self-auto cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Doctor Dashboard</span>
+              </button>
             </div>
 
-            <AIDiagnosticsHub />
+            <AIDiagnosticsHub
+              onBack={() => setActiveDoctorTab('appointments')}
+              backLabel="Back to Doctor Dashboard"
+            />
           </div>
+        )}
+
+        {/* TAB 5: SPECIALTY HOSPITAL & REFERRAL MAP */}
+        {activeDoctorTab === 'hospital-map' && (
+          <HospitalLocatorMap
+            initialBodyPart={mapBodyPartFilter}
+            onBack={() => setActiveDoctorTab('appointments')}
+            backLabel="Back to Doctor Dashboard"
+          />
+        )}
+
+        {/* TAB 6: DOCTOR BILLING & INVOICES */}
+        {activeDoctorTab === 'billing' && (
+          <BillingManager
+            mode="doctor"
+            onBack={() => setActiveDoctorTab('appointments')}
+            backLabel="Back to Doctor Dashboard"
+          />
         )}
       </main>
     </div>

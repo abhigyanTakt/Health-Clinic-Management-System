@@ -6,6 +6,7 @@ import {
   Award,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
+import { formatINR } from '../lib/currency';
 
 export const DoctorsDirectory = ({ onBookWithDoctor }) => {
   const { doctors, searchQuery } = useClinicStore();
@@ -105,7 +106,7 @@ export const DoctorsDirectory = ({ onBookWithDoctor }) => {
                 <div className="flex flex-col items-end justify-center">
                   <span className="text-[10px] text-zinc-500 uppercase tracking-wider">Fee / Visit</span>
                   <span className="text-lg font-extrabold text-[#FFFFFF]">
-                    ${doc.consultationFee}
+                    {formatINR(doc.consultationFee)}
                   </span>
                 </div>
               </div>

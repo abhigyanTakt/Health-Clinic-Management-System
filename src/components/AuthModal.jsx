@@ -10,9 +10,10 @@ import {
 import { useClinicStore } from '../store/useClinicStore';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { authSchema } from '../lib/validations';
+import { ML_API_BASE } from '../lib/auth';
 
-export const AuthModal = () => {
-  const { isAuthModalOpen, setIsAuthModalOpen, setCurrentUser, setActiveRole } = useClinicStore();
+export const AuthModal = ({ onAuthSuccess }) => {
+  const { isAuthModalOpen, setIsAuthModalOpen, setCurrentUser } = useClinicStore();
 
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [formData, setFormData] = useState({
@@ -27,15 +28,42 @@ export const AuthModal = () => {
 
   if (!isAuthModalOpen) return null;
 
-  const handleQuickDemoLogin = (role, name, email) => {
-    setCurrentUser({
-      id: `user-${role}-${Date.now()}`,
+  const buildUserProfile = (role, name, email) => {
+    const base = {
+      id: role === 'doctor' ? 'doc-1' : role === 'patient' ? 'pat-1' : 'user-admin-1',
       fullName: name,
       email,
       role,
-    });
-    setActiveRole(role);
+    };
+
+    if (role === 'doctor') {
+      base.doctorProfile = {
+        specialization: 'Cardiology & Preventive Medicine',
+        clinicName: 'PulseCare Metro Health Center',
+        yearsExperience: 8,
+      };
+    } else if (role === 'patient') {
+      base.patientProfile = {
+        age: 38,
+        gender: 'Male',
+        medicalHistory: 'Mild essential hypertension; penicillin allergy.',
+      };
+    }
+
+    return base;
+  };
+
+  const completeAuth = (userData, accessToken = null) => {
+    if (onAuthSuccess) {
+      onAuthSuccess(userData, accessToken);
+    } else {
+      setCurrentUser(userData);
+    }
     setIsAuthModalOpen(false);
+  };
+
+  const handleQuickDemoLogin = (role, name, email) => {
+    completeAuth(buildUserProfile(role, name, email), null);
   };
 
   const handleSubmit = async (e) => {
@@ -54,7 +82,7 @@ export const AuthModal = () => {
     if (isSupabaseConfigured && supabase) {
       try {
         if (mode === 'signup') {
-          const { error } = await supabase.auth.signUp({
+          const { data, error } = await supabase.auth.signUp({
             email: formData.email,
             password: formData.password,
             options: {
@@ -65,6 +93,17 @@ export const AuthModal = () => {
             },
           });
           if (error) throw error;
+          if (data?.user && data?.session) {
+            completeAuth(
+              buildUserProfile(
+                formData.role,
+                data.user.user_metadata?.full_name || formData.fullName || formData.email.split('@')[0],
+                data.user.email
+              ),
+              data.session.access_token || null
+            );
+            return;
+          }
           setSuccessMsg('Account created successfully! Check your email or proceed.');
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({
@@ -72,33 +111,75 @@ export const AuthModal = () => {
             password: formData.password,
           });
           if (error) throw error;
-          setCurrentUser({
-            id: data.user.id,
-            fullName: data.user.user_metadata?.full_name || data.user.email,
-            email: data.user.email,
-            role: data.user.user_metadata?.role || 'patient',
-          });
-          setIsAuthModalOpen(false);
+          const resolvedRole = data.user.user_metadata?.role || formData.role || 'patient';
+          completeAuth(
+            buildUserProfile(
+              resolvedRole,
+              data.user.user_metadata?.full_name || data.user.email,
+              data.user.email
+            ),
+            data.session?.access_token || null
+          );
         }
       } catch (err) {
         setErrorMsg(err.message || 'Authentication failed');
       } finally {
         setLoading(false);
       }
-    } else {
-      // Local persistent demo mode
-      setTimeout(() => {
-        setLoading(false);
-        setCurrentUser({
-          id: `demo-${Date.now()}`,
-          fullName: formData.fullName || (mode === 'signup' ? 'New Clinic User' : formData.email.split('@')[0]),
-          email: formData.email,
-          role: formData.role,
-        });
-        setActiveRole(formData.role);
-        setIsAuthModalOpen(false);
-      }, 300);
+      return;
     }
+
+    // Try local FastAPI backend auth when reachable
+    try {
+      const endpoint = mode === 'signup' ? '/api/v1/auth/signup' : '/api/v1/auth/login';
+      const payload =
+        mode === 'signup'
+          ? {
+              fullName: formData.fullName || formData.email.split('@')[0],
+              email: formData.email,
+              password: formData.password,
+              role: formData.role,
+            }
+          : {
+              identifier: formData.email,
+              password: formData.password,
+            };
+
+      const res = await fetch(`${ML_API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const userObj = {
+          ...data.user,
+          role: formData.role || data.user?.role || 'patient',
+        };
+        setLoading(false);
+        completeAuth(userObj, data.access_token || null);
+        return;
+      }
+    } catch {
+      // Backend offline: fall back to Free-Tier Local Mode
+    }
+
+    // Local persistent demo mode fallback
+    const emailLower = formData.email.trim().toLowerCase();
+    const knownDemoNames = {
+      'dr.sarah.lin@pulsecare.health': 'Dr. Sarah Lin, MD',
+      'sarah.lin@pulsecare-clinic.com': 'Dr. Sarah Lin, MD',
+      'alex.wright@example.com': 'Alexander Wright',
+      'evelyn.reed@pulsecare-clinic.com': 'Dr. Evelyn Reed (CMO)',
+    };
+    const resolvedName =
+      formData.fullName ||
+      knownDemoNames[emailLower] ||
+      (mode === 'signup' ? 'New Clinic User' : formData.email.split('@')[0]);
+
+    setLoading(false);
+    completeAuth(buildUserProfile(formData.role, resolvedName, formData.email), null);
   };
 
   return (

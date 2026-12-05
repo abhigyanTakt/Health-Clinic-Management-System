@@ -1,4 +1,4 @@
-const ML_API_BASE = import.meta.env.VITE_ML_API_URL || 'http://localhost:8000';
+import { ML_API_BASE, getAuthHeaders } from './auth';
 
 export async function checkMlBackendHealth() {
   try {
@@ -33,7 +33,7 @@ export async function predictNoShow(patient, appointment) {
 
     const res = await fetch(`${ML_API_BASE}/api/v1/ml/predict-noshow`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
 
@@ -61,7 +61,7 @@ export async function classifyTriage(symptoms) {
   try {
     const res = await fetch(`${ML_API_BASE}/api/v1/ml/classify-triage`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ symptoms }),
     });
 
@@ -89,7 +89,7 @@ export async function assessDiseaseRisk(vitals) {
   try {
     const res = await fetch(`${ML_API_BASE}/api/v1/ml/assess-disease-risk`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         age: vitals.age || 45,
         bp: vitals.bp || '120/80',
@@ -123,6 +123,7 @@ export async function analyzeMedicalImage(file) {
 
     const res = await fetch(`${ML_API_BASE}/api/v1/ml/analyze-image`, {
       method: 'POST',
+      headers: getAuthHeaders(),
       body: formData,
     });
 
@@ -150,11 +151,49 @@ export async function analyzeMedicalImage(file) {
   };
 }
 
+export async function analyzeMedicalReport(file) {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(`${ML_API_BASE}/api/v1/ml/analyze-report`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: formData,
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      return { ...data, source: data.engine || 'python_fastapi' };
+    }
+  } catch {
+    // Graceful local fallback
+  }
+
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const cleanTitle =
+    file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Uploaded Medical Report';
+  return {
+    filename: file.name,
+    mime_type: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
+    title: cleanTitle,
+    document_type: isPdf ? 'Lab Report' : 'Radiology / Scan',
+    summary: `Saved ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB) to your health records. Connect the FastAPI + Gemini backend for automatic clinical summarization.`,
+    key_findings: [
+      `Format: ${isPdf ? 'PDF Document' : 'Medical Image'}`,
+      `Uploaded: ${new Date().toISOString().split('T')[0]}`,
+    ],
+    recommended_specialty: 'General Medicine',
+    urgency: 'Routine',
+    source: 'local_fallback',
+  };
+}
+
 export async function sendAssistantMessage(message) {
   try {
     const res = await fetch(`${ML_API_BASE}/api/v1/ml/assistant-chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ message }),
     });
 

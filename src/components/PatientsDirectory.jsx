@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
 import { patientSchema } from '../lib/validations';
+import { MedicalReportsVault } from './MedicalReportsVault';
 
 export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelectPatientForBooking }) => {
   const { patients, addPatient, medicalRecords, appointments, searchQuery } = useClinicStore();
@@ -311,6 +312,20 @@ export const PatientsDirectory = ({ isOpenAddPatient, onCloseAddPatient, onSelec
                       ))}
                   </div>
                 )}
+              </div>
+
+              {/* Uploaded Lab Reports & Scans */}
+              <div>
+                <h4 className="font-bold text-[#FFFFFF] mb-2 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-[#FFFFFF]" />
+                  Uploaded Lab Reports &amp; Scans
+                </h4>
+                <MedicalReportsVault
+                  patientId={selectedPatientForDetail.id}
+                  patientName={selectedPatientForDetail.fullName}
+                  allowUpload={false}
+                  allowDelete={false}
+                />
               </div>
             </div>
 

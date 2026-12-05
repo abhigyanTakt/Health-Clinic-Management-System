@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import hashlib
+import hmac
 import uuid
 import time
 from typing import Optional, Dict, Any, List
@@ -24,11 +25,11 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
-        if ':' not in stored_hash:
-            return password == stored_hash
+        if not password or ':' not in stored_hash:
+            return False
         salt, expected_hash = stored_hash.split(':', 1)
         calc_hash = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), bytes.fromhex(salt), 100000).hex()
-        return calc_hash == expected_hash
+        return hmac.compare_digest(calc_hash, expected_hash)
     except Exception:
         return False
 
@@ -117,14 +118,20 @@ def register_user(data: Dict[str, Any]) -> Dict[str, Any]:
     email = data.get('email', '').strip().lower() if data.get('email') else None
     phone = data.get('phone', '').strip() if data.get('phone') else None
     dial_code = data.get('dial_code', '+91').strip()
-    password = data.get('password', 'PulseCare@2026')
+    password = (data.get('password') or '').strip()
     role = data.get('role', 'patient').strip().lower()
 
     if not full_name:
+        conn.close()
         raise ValueError('Full name is required')
     if not email and not phone:
+        conn.close()
         raise ValueError('Either email or phone number is required')
+    if len(password) < 6:
+        conn.close()
+        raise ValueError('Password must be at least 6 characters')
     if role not in ('doctor', 'patient'):
+        conn.close()
         raise ValueError('Role must be doctor or patient')
 
     if email:
@@ -190,6 +197,8 @@ def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
 
     user = dict(row)
     user.pop('password_hash', None)
+    user['fullName'] = user['full_name']
+    user['dialCode'] = user.get('dial_code', '+91')
 
     if user['role'] == 'doctor':
         cursor.execute('SELECT * FROM doctor_profiles WHERE user_id = ?', (user_id,))
@@ -222,10 +231,16 @@ def authenticate_user(identifier: str, password: Optional[str] = None, is_otp_ve
     ident = identifier.strip().lower()
     clean_ident = ''.join(filter(str.isdigit, ident))
 
-    cursor.execute('''
-        SELECT * FROM users 
-        WHERE LOWER(email) = ? OR phone = ? OR (length(?) >= 8 AND phone LIKE ?)
-    ''', (ident, clean_ident, clean_ident, f'%{clean_ident[-10:]}' if len(clean_ident) >= 10 else clean_ident))
+    if '@' in ident:
+        cursor.execute('SELECT * FROM users WHERE LOWER(email) = ?', (ident,))
+    elif len(clean_ident) >= 5:
+        cursor.execute('''
+            SELECT * FROM users 
+            WHERE phone = ? OR (length(?) >= 10 AND phone LIKE ?)
+        ''', (clean_ident, clean_ident, f'%{clean_ident[-10:]}'))
+    else:
+        conn.close()
+        return None
     
     row = cursor.fetchone()
     if not row:

@@ -34,3 +34,4 @@ ENV/
 *.sqlite
 *.sqlite3
 backend/data/*.db
+backend/data/.jwt_secret

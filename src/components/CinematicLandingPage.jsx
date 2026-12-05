@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ArrowRight,
-  Stethoscope,
   HeartPulse,
   Lock,
   Eye,
@@ -10,7 +9,7 @@ import {
 import TechText from './TechText';
 import Topography from './Topography';
 
-export function CinematicLandingPage({ onOpenAuth, onQuickDemoLogin }) {
+export function CinematicLandingPage({ onOpenAuth }) {
   const [cinemaMode, setCinemaMode] = useState(false); // Allows user to view the interactive topography without UI clutter
 
   return (
@@ -106,25 +105,6 @@ export function CinematicLandingPage({ onOpenAuth, onQuickDemoLogin }) {
             >
               <Lock className="w-4 h-4 text-[#FFFFFF]" />
               <span>Sign In with Existing Account</span>
-            </button>
-          </div>
-
-          {/* Quick Demo Shortcuts for instant testing */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-zinc-300 animate-fade-rise-delay-2 drop-shadow-md">
-            <span>Instant Sandbox:</span>
-            <button
-              onClick={() => onQuickDemoLogin('doctor')}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0B0B0C]/80 hover:bg-[#FFFFFF] border border-white/25 text-[#FFFFFF] hover:text-[#0B0B0C] transition flex items-center gap-1.5 cursor-pointer backdrop-blur-sm"
-            >
-              <Stethoscope className="w-3.5 h-3.5" />
-              <span>Doctor Portal</span>
-            </button>
-            <button
-              onClick={() => onQuickDemoLogin('patient')}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0B0B0C]/80 hover:bg-[#FFFFFF] border border-white/25 text-[#FFFFFF] hover:text-[#0B0B0C] transition flex items-center gap-1.5 cursor-pointer backdrop-blur-sm"
-            >
-              <HeartPulse className="w-3.5 h-3.5" />
-              <span>Patient Portal</span>
             </button>
           </div>
         </main>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   Calendar,
@@ -6,12 +6,14 @@ import {
   Zap,
   Database,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
   RefreshCw,
   LogOut,
   Sliders,
 } from 'lucide-react';
 import { useClinicStore } from './store/useClinicStore';
+import { formatINR } from './lib/currency';
 import { Navbar } from './components/Navbar';
 import { ThreeHeroCanvas } from './components/ThreeHeroCanvas';
 import { StatsOverview } from './components/StatsOverview';
@@ -26,15 +28,20 @@ import { CinematicLandingPage } from './components/CinematicLandingPage';
 import { MultiProviderAuthModal } from './components/MultiProviderAuthModal';
 import { DoctorDashboard } from './components/DoctorDashboard';
 import { PatientDashboard } from './components/PatientDashboard';
-
-const AUTH_STORAGE_KEY = 'pulsecare_auth_session_v1';
+import { HospitalLocatorMap } from './components/HospitalLocatorMap';
+import {
+  ML_API_BASE,
+  clearAuthSession,
+  getAuthToken,
+  loadAuthSession,
+  saveAuthSession,
+} from './lib/auth';
 
 export function App() {
   const {
     activeTab,
     setActiveTab,
     activeRole,
-    setActiveRole,
     currentUser,
     setCurrentUser,
     appointments,
@@ -43,14 +50,40 @@ export function App() {
   } = useClinicStore();
 
   // Authentication State
-  const [authSession, setAuthSession] = useState(() => {
-    try {
-      const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [authSession, setAuthSession] = useState(() => loadAuthSession());
+
+  // Validate stored JWT against /api/v1/auth/me on startup when backend is reachable
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) return;
+
+    let cancelled = false;
+    fetch(`${ML_API_BASE}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401) {
+          clearAuthSession();
+          setAuthSession(null);
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.user) {
+            setAuthSession(data.user);
+            setCurrentUser(data.user);
+          }
+        }
+      })
+      .catch(() => {
+        // Backend offline: preserve cached session cleanly
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [setCurrentUser]);
 
   const [isMultiAuthOpen, setIsMultiAuthOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState('login'); // 'login' | 'signup'
@@ -66,55 +99,20 @@ export function App() {
     setIsMultiAuthOpen(true);
   };
 
-  const handleAuthSuccess = (userData) => {
-    setAuthSession(userData);
-    setCurrentUser(userData);
-    setActiveRole(userData.role || 'patient');
-    try {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userData));
-    } catch (err) {
-      console.error('Failed to cache auth session', err);
-    }
+  const handleAuthSuccess = (userData, accessToken = null) => {
+    const normalizedRole = userData.role || 'patient';
+    const normalizedUser = { ...userData, role: normalizedRole };
+    setAuthSession(normalizedUser);
+    setCurrentUser(normalizedUser);
+    saveAuthSession(normalizedUser, accessToken, true);
     setIsMultiAuthOpen(false);
+    setShowFullAdminSuite(normalizedRole === 'admin');
   };
 
   const handleLogout = () => {
     setAuthSession(null);
     setShowFullAdminSuite(false);
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch (err) {
-      console.error('Failed to clear auth session', err);
-    }
-  };
-
-  const handleQuickDemoLogin = (role) => {
-    const demoUsers = {
-      doctor: {
-        id: 'doc-1',
-        fullName: 'Dr. Sarah Lin, MD',
-        email: 'sarah.lin@pulsecare.health',
-        role: 'doctor',
-        doctorProfile: {
-          specialization: 'Cardiology & Preventive Medicine',
-          clinicName: 'PulseCare Metro Health Center',
-          yearsExperience: 8,
-        },
-      },
-      patient: {
-        id: 'pat-1',
-        fullName: 'Alexander Wright',
-        email: 'alex.wright@example.com',
-        role: 'patient',
-        patientProfile: {
-          age: 38,
-          gender: 'Male',
-          medicalHistory: 'Mild essential hypertension; penicillin allergy.',
-        },
-      },
-    };
-
-    handleAuthSuccess(demoUsers[role] || demoUsers.patient);
+    clearAuthSession();
   };
 
   const handleBookWithDoctor = () => {
@@ -126,10 +124,7 @@ export function App() {
   if (!authSession) {
     return (
       <>
-        <CinematicLandingPage
-          onOpenAuth={handleOpenAuth}
-          onQuickDemoLogin={handleQuickDemoLogin}
-        />
+        <CinematicLandingPage onOpenAuth={handleOpenAuth} />
         <MultiProviderAuthModal
           isOpen={isMultiAuthOpen}
           initialMode={authModalMode}
@@ -188,7 +183,7 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#0B0B0C] text-[#FFFFFF] font-backend">
       {/* Top Glass Navigation Bar */}
-      <Navbar />
+      <Navbar authSession={authSession} />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -214,12 +209,17 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowFullAdminSuite(false)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold transition"
-            >
-              <span>Back to {authSession.role === 'doctor' ? 'Doctor Portal' : 'Patient Portal'}</span>
-            </button>
+            {(authSession.role === 'doctor' || authSession.role === 'patient') && (
+              <button
+                onClick={() => setShowFullAdminSuite(false)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-zinc-200 text-[#0B0B0C] text-xs font-semibold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>
+                  {authSession.role === 'doctor' ? 'Back to Doctor Dashboard' : 'Back to Patient Dashboard'}
+                </span>
+              </button>
+            )}
             <button
               onClick={resetDemoData}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-white/10 text-zinc-300 hover:text-[#FFFFFF] text-xs font-semibold border border-white/10 transition"
@@ -362,7 +362,7 @@ export function App() {
                         </div>
                       </div>
                       <span className="text-xs font-bold text-[#FFFFFF]">
-                        ${doc.consultationFee}
+                        {formatINR(doc.consultationFee)}
                       </span>
                     </div>
                   ))}
@@ -378,6 +378,18 @@ export function App() {
               setIsOpenBooking(true);
               setActiveTab('appointments');
             }}
+            onBack={() =>
+              authSession.role === 'doctor' || authSession.role === 'patient'
+                ? setShowFullAdminSuite(false)
+                : setActiveTab('overview')
+            }
+            backLabel={
+              authSession.role === 'doctor'
+                ? 'Back to Doctor Dashboard'
+                : authSession.role === 'patient'
+                ? 'Back to Patient Dashboard'
+                : 'Back to Overview'
+            }
           />
         )}
 
@@ -403,6 +415,23 @@ export function App() {
           <DoctorsDirectory onBookWithDoctor={handleBookWithDoctor} />
         )}
 
+        {activeTab === 'hospitals' && (
+          <HospitalLocatorMap
+            onBack={() =>
+              authSession.role === 'doctor' || authSession.role === 'patient'
+                ? setShowFullAdminSuite(false)
+                : setActiveTab('overview')
+            }
+            backLabel={
+              authSession.role === 'doctor'
+                ? 'Back to Doctor Dashboard'
+                : authSession.role === 'patient'
+                ? 'Back to Patient Dashboard'
+                : 'Back to Overview'
+            }
+          />
+        )}
+
         {activeTab === 'records' && (
           <MedicalRecordsView
             isOpenAddRecord={isOpenAddRecord}
@@ -414,7 +443,7 @@ export function App() {
       </main>
 
       {/* Global Modals */}
-      <AuthModal />
+      <AuthModal onAuthSuccess={handleAuthSuccess} />
       <MultiProviderAuthModal
         isOpen={isMultiAuthOpen}
         initialMode={authModalMode}

@@ -7,6 +7,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useClinicStore } from '../store/useClinicStore';
+import { formatINR } from '../lib/currency';
 
 export const StatsOverview = ({ onOpenBooking, onOpenAddPatient, onOpenAddRecord }) => {
   const { patients, doctors, appointments, invoices, setActiveTab } = useClinicStore();
@@ -54,8 +55,8 @@ export const StatsOverview = ({ onOpenBooking, onOpenAddPatient, onOpenAddRecord
     },
     {
       title: 'Collected Revenue',
-      value: `$${totalRevenue.toLocaleString()}`,
-      change: `$${pendingRevenue.toLocaleString()} pending`,
+      value: formatINR(totalRevenue),
+      change: `${formatINR(pendingRevenue)} pending`,
       subtext: 'Free-tier payment tracking',
       icon: CreditCard,
       tab: 'billing',
